@@ -1,0 +1,1896 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D0B18">
+<meta name="description" content="다섯 칸에 적은 꿈이 한 장면이 되어 올라가는 꿈 피드, 꿈결.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="꿈결">
+<title>꿈결 — 꿈 피드</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+
+@font-face{font-family:'Pretendard';src:url(assets/pretendard.woff2) format('woff2');font-weight:45 920;font-style:normal;font-display:swap}
+@font-face{font-family:'Dream Serif';src:url(assets/serif.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+
+:root{
+  --bg:#070A17;
+  --bg-soft:#0B0F22;
+  --cream:#F3ECE0;
+  --dim:rgba(243,236,224,.66);
+  --dim-2:rgba(243,236,224,.42);
+  --lav:#C9B6F0;
+  --lav-2:#9C87CE;
+  --gold:#E7CFA1;
+  --line:rgba(243,236,224,.10);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#04060E;overflow:hidden}
+body{
+  font-family:'Pretendard','Noto Sans CJK KR',system-ui,-apple-system,sans-serif;
+  color:var(--cream);
+  letter-spacing:-.01em;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;letter-spacing:inherit}
+input,textarea{font:inherit;color:inherit}
+svg{display:block}
+.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.ic.fill{fill:currentColor;stroke:none}
+
+.app{position:relative;height:100%;width:100%;max-width:440px;margin:0 auto;overflow:hidden;background:var(--bg);isolation:isolate}
+.app::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;background:
+  radial-gradient(120% 55% at 18% 0%, rgba(74,58,146,.30), transparent 62%),
+  radial-gradient(90% 45% at 100% 100%, rgba(116,82,168,.16), transparent 66%)}
+
+/* ---------- views ---------- */
+.view{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;opacity:0;visibility:hidden;
+  transform:translateY(10px);transition:opacity .28s ease, transform .38s cubic-bezier(.22,.8,.24,1)}
+.view.active{opacity:1;visibility:visible;transform:none}
+.view.sheet.inactive{transform:translateY(22px)}
+
+/* ---------- feed ---------- */
+.feed{position:absolute;inset:0;z-index:1;overflow-y:scroll;overflow-x:hidden;
+  scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.feed::-webkit-scrollbar{display:none}
+.card{position:relative;height:100%;display:flex;flex-direction:column;overflow:hidden;
+  scroll-snap-align:start;scroll-snap-stop:always;background:var(--bg)}
+
+.media{position:relative;flex:0 0 60%;height:60%;overflow:hidden;background:#0A0E1F}
+.media .shot{position:absolute;inset:0;background-size:cover;background-position:center;
+  background-size:cover;background-position:50% 50%;filter:saturate(.9) contrast(1.03) brightness(.97)}
+.media .bloom{position:absolute;inset:0;z-index:2;mix-blend-mode:screen;
+  background:radial-gradient(58% 42% at 78% 6%, rgba(150,120,232,.26), transparent 72%)}
+.media .scrim{position:absolute;inset:0;z-index:3;
+  background:linear-gradient(180deg, rgba(6,9,20,.55) 0%, rgba(6,9,20,0) 22%, rgba(6,9,20,0) 44%,
+  rgba(6,9,20,.55) 74%, #070A17 100%)}
+.media .vig{position:absolute;inset:0;z-index:3;
+  background:radial-gradient(125% 78% at 50% 96%, transparent 38%, rgba(7,10,23,.62) 100%)}
+
+.rail{position:absolute;right:11px;bottom:14px;z-index:6;display:flex;flex-direction:column;align-items:center;gap:13px}
+.act{display:flex;flex-direction:column;align-items:center;gap:5px}
+.act-ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(9,12,26,.38);border:1px solid rgba(243,236,224,.16);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:transform .18s, background .2s}
+.act .n{font-size:10.5px;color:rgba(243,236,224,.86);letter-spacing:0}
+.act:active .act-ic{transform:scale(.92)}
+.act.liked .act-ic{background:rgba(201,182,240,.22);border-color:rgba(201,182,240,.5)}
+.act.liked .act-ic svg{fill:var(--lav);stroke:var(--lav)}
+.act.saved .act-ic{background:rgba(231,207,161,.16);border-color:rgba(231,207,161,.44)}
+.act.saved .act-ic svg{fill:var(--gold);stroke:var(--gold)}
+
+.body{position:relative;z-index:5;flex:1;display:flex;flex-direction:column;
+  padding:10px 20px 0;margin-top:-20px}
+.kicker{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--dim-2);line-height:1.4}
+.kicker b{color:var(--lav);font-weight:500}
+.kicker i{width:2px;height:2px;border-radius:50%;background:rgba(243,236,224,.28);display:inline-block}
+.title{font-family:'Dream Serif';font-weight:400;font-size:25px;line-height:1.34;margin:7px 0 0;letter-spacing:-.02em}
+.story{margin:9px 0 0;font-size:13px;line-height:1.72;color:var(--dim);font-weight:300}
+.story span{display:block}
+.ask{margin-top:12px;margin-bottom:0;width:100%;height:44px;border-radius:14px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 14px;font-size:12.5px;color:var(--cream);
+  background:linear-gradient(100deg,rgba(201,182,240,.15),rgba(201,182,240,.06));
+  border:1px solid rgba(201,182,240,.22)}
+.ask em{display:flex;align-items:center;gap:6px;font-style:normal;font-size:11px;color:var(--lav)}
+.ask .ic{width:14px;height:14px}
+
+.hint{position:absolute;left:0;right:0;bottom:96px;z-index:14;display:flex;justify-content:center;pointer-events:none}
+.hint button{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:0;padding:3px 10px 2px;
+  border-radius:10px;background:rgba(7,10,23,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  font-size:10px;color:rgba(243,236,224,.62);letter-spacing:.08em}
+.hint .ic{width:17px;height:17px;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(-2px);opacity:.6}50%{transform:translateY(2px);opacity:1}}
+
+/* ---------- tab bar ---------- */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:66px;z-index:16;display:flex;align-items:center;
+  justify-content:space-around;padding:0 34px;background:linear-gradient(180deg,rgba(7,10,23,.55),rgba(7,10,23,.95) 58%);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid rgba(243,236,224,.06)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;width:58px;font-size:10px;color:rgba(243,236,224,.45)}
+.tab.on{color:var(--cream)}
+.tab .ic{width:21px;height:21px}
+.tab.rec{width:64px;gap:2px;color:rgba(243,236,224,.6)}
+.tab.rec .recbtn{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;margin-top:-15px;
+  background:linear-gradient(150deg,#DAC9FB,#A98FE0);color:#120E24;box-shadow:0 8px 22px rgba(150,120,230,.38)}
+.tab.rec .recbtn .ic{width:22px;height:22px;stroke-width:1.8}
+
+/* ---------- generic header ---------- */
+.hdr{flex:0 0 54px;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;
+  position:relative;z-index:8}
+.hdr .t{font-size:12.5px;letter-spacing:.04em;color:rgba(243,236,224,.78);position:absolute;left:0;right:0;
+  text-align:center;pointer-events:none}
+.iconbtn{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:rgba(243,236,224,.82)}
+.iconbtn .ic{width:21px;height:21px}
+.ghostbtn{font-size:11.5px;color:var(--dim-2);padding:8px 10px;border-radius:10px}
+
+/* ---------- record ---------- */
+.rec-wrap{flex:1;display:flex;flex-direction:column;overflow-y:auto;padding:0 22px;scrollbar-width:none}
+.rec-wrap::-webkit-scrollbar{display:none}
+.bars{display:flex;gap:3px;margin-top:2px}
+.bars i{flex:1;height:3px;border-radius:2px;background:rgba(243,236,224,.13);transition:background .35s}
+.bars i.on{background:rgba(191,170,234,.85)}
+.bars i.cur{background:linear-gradient(90deg,#C9B6F0,#E7CFA1)}
+.stepmeta{margin-top:9px;font-size:10.5px;letter-spacing:.11em;color:var(--dim-2)}
+.qwrap{margin-top:26px}
+.qno{font-size:10.5px;letter-spacing:.18em;color:var(--lav-2)}
+.q{font-family:'Dream Serif';font-size:26px;line-height:1.42;margin:9px 0 0;letter-spacing:-.025em}
+.qhint{margin-top:11px;font-size:12px;line-height:1.65;color:var(--dim-2)}
+.field{margin-top:24px}
+.field input,.field textarea{width:100%;background:transparent;border:0;border-bottom:1px solid rgba(243,236,224,.18);
+  padding:9px 0 12px;font-size:17px;line-height:1.5;outline:none;border-radius:0}
+.field textarea{min-height:60px;resize:none;line-height:1.6}
+.field input::placeholder,.field textarea::placeholder{color:rgba(243,236,224,.2)}
+.field input:focus,.field textarea:focus{border-bottom-color:rgba(201,182,240,.55)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
+.chip{padding:8px 12px;border-radius:11px;font-size:12px;color:rgba(243,236,224,.72);
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);transition:.18s}
+.chip.on{background:rgba(201,182,240,.18);border-color:rgba(201,182,240,.42);color:#F1E8FF}
+.rec-foot{flex:0 0 auto;padding:12px 22px 28px;display:flex;flex-direction:column;gap:9px;background:linear-gradient(180deg,rgba(7,10,23,0),var(--bg) 34%)}
+
+.btn{height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:14.5px;font-weight:500;transition:transform .15s}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:linear-gradient(160deg,#F7F0E5,#E1D2BA);color:#141020;box-shadow:0 10px 30px rgba(226,206,176,.10)}
+.btn.ghost{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.10);color:var(--cream)}
+.btn .ic{width:18px;height:18px}
+.btn:disabled{opacity:.35}
+.footnote{font-size:10.5px;text-align:center;color:var(--dim-2);letter-spacing:.01em}
+
+/* ---------- create ---------- */
+.create-scroll{flex:1;overflow-y:auto;padding-bottom:8px;scrollbar-width:none}
+.create-scroll::-webkit-scrollbar{display:none}
+.result{position:relative;margin:4px 16px 0;height:326px;border-radius:20px;overflow:hidden;
+  border:1px solid rgba(243,236,224,.1);background:#0B1022}
+.result .shot{position:absolute;inset:0;background-size:cover;background-position:50% 46%;
+  filter:saturate(.9) contrast(1.03)}
+.result .wash{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,8,26,.34),transparent 38%,rgba(7,10,23,.72))}
+.tag{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:9px;font-size:10.5px;
+  background:rgba(8,11,24,.55);border:1px solid rgba(243,236,224,.18);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:rgba(243,236,224,.86)}
+.result .tl{position:absolute;top:12px;left:12px;display:flex;gap:6px}
+.result .bl{position:absolute;left:14px;bottom:13px;display:flex;gap:8px;align-items:center}
+.result .bl .ok{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:rgba(201,182,240,.9);color:#150F2A}
+.result .bl .ok .ic{width:12px;height:12px;stroke-width:2.6}
+.result .bl span{font-size:11px;color:rgba(243,236,224,.8)}
+.result.shimmer .shot{filter:blur(18px) brightness(.6) saturate(1.2);transform:scale(1.06)}
+.result .load{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.result.shimmer .load{display:flex}
+.spin{width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(243,236,224,.18);border-top-color:var(--lav);
+  animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.result .load span{font-size:11.5px;color:rgba(243,236,224,.72)}
+
+.create-body{padding:16px 22px 0}
+.create-body .sec{margin-top:15px}
+.sec{display:flex;align-items:center;justify-content:space-between}
+.sec .lbl{font-size:10.5px;letter-spacing:.13em;color:var(--dim-2)}
+.sec .edit{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--lav)}
+.sec .edit .ic{width:13px;height:13px}
+.three{list-style:none;margin:11px 0 0;padding:0;display:flex;flex-direction:column;gap:9px}
+.three li{display:flex;gap:10px;font-size:13.5px;line-height:1.62;color:rgba(243,236,224,.86);font-weight:300}
+.three i{font-style:normal;font-family:'Dream Serif';font-size:10.5px;color:var(--lav-2);padding-top:4px;letter-spacing:.02em}
+.lock{display:flex;align-items:center;gap:10px;margin-top:16px;padding:11px 12px;border-radius:13px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+.lock .ic{width:17px;height:17px;color:var(--lav-2);flex:0 0 auto}
+.lock div{flex:1;min-width:0}
+.lock b{display:block;font-size:11.5px;font-weight:500;color:rgba(243,236,224,.9)}
+.lock span{display:block;font-size:10.5px;color:var(--dim-2);margin-top:3px}
+.lock button{font-size:10.5px;color:var(--dim-2);border-bottom:1px solid rgba(243,236,224,.2);padding-bottom:1px}
+.create-foot{flex:0 0 auto;display:flex;gap:9px;padding:12px 22px 28px}
+.create-foot .btn{flex:1}
+.create-foot .btn.primary{flex:1.25}
+
+/* ---------- comments ---------- */
+#v-comments{background:linear-gradient(180deg,#0A0E1F 0%,#070A17 34%)}
+.thread{padding:2px 20px 0}
+.mini{display:flex;gap:10px;align-items:center;margin-top:8px}
+.mini .th{width:38px;height:46px;border-radius:9px;flex:0 0 auto;border:1px solid rgba(243,236,224,.1)}
+.mini .th.photo{background-size:cover;background-position:50% 55%}
+.mini .th.sea{background:linear-gradient(165deg,#1b2e4e,#2b6470 58%,#0a1526)}
+.mini .th.forest{background:linear-gradient(165deg,#0a1a16,#1d4a3c 62%,#07100f)}
+.mini .th.room{background:linear-gradient(165deg,#241b33,#584066 60%,#14101f)}
+.mini .th.subway{background:linear-gradient(165deg,#101a2c,#2c3b58 60%,#0a0e18)}
+.mini .tt{font-size:12.5px;color:rgba(243,236,224,.9)}
+.mini .tm{font-size:10.5px;color:var(--dim-2);margin-top:4px}
+.asktitle{font-family:'Dream Serif';font-size:21px;line-height:1.4;margin:15px 0 0;letter-spacing:-.02em}
+.asksub{margin-top:7px;font-size:10.8px;color:var(--dim-2);display:flex;align-items:center;gap:6px}
+.live{width:5px;height:5px;border-radius:50%;background:#8EE3C4;box-shadow:0 0 0 3px rgba(142,227,196,.14)}
+
+.ctabs{display:flex;gap:17px;padding:14px 20px 0;border-bottom:1px solid rgba(255,255,255,.06);margin-top:14px}
+.ctab{font-size:12px;color:var(--dim-2);padding-bottom:9px;position:relative}
+.ctab.on{color:var(--cream)}
+.ctab.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--lav)}
+.clist{flex:1;overflow-y:auto;padding:4px 20px 104px;scrollbar-width:none}
+.clist::-webkit-scrollbar{display:none}
+.cm{display:flex;gap:10px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.045)}
+.cm:last-child{border-bottom:0}
+.cm .av{width:29px;height:29px;border-radius:50%;flex:0 0 auto;border:1px solid rgba(255,255,255,.1)}
+.av.a1{background:radial-gradient(circle at 35% 30%,#F0E6FF,#9C87CE 60%,#3A3060)}
+.av.a2{background:radial-gradient(circle at 35% 30%,#FFE9CE,#C89B6B 60%,#4A3423)}
+.av.a3{background:radial-gradient(circle at 35% 30%,#D8F2E6,#6FA693 60%,#223D35)}
+.av.a4{background:radial-gradient(circle at 35% 30%,#E6E1F7,#7E7AA8 60%,#2C2B44)}
+.av.a5{background:radial-gradient(circle at 35% 30%,#FBE0E6,#B37B8C 60%,#3E2530)}
+.cm .main{flex:1;min-width:0}
+.nm{display:flex;align-items:center;gap:6px;font-size:11.5px;color:rgba(243,236,224,.86)}
+.nm .when{font-size:10.5px;color:var(--dim-2);font-weight:300}
+.nm .host{font-size:9px;padding:2px 5px;border-radius:5px;background:rgba(201,182,240,.16);
+  color:var(--lav);border:1px solid rgba(201,182,240,.24);font-weight:500;letter-spacing:0}
+.txt{margin:5px 0 0;font-size:13px;line-height:1.66;color:rgba(243,236,224,.78);font-weight:300}
+.cfoot{display:flex;align-items:center;gap:14px;margin-top:7px}
+.cfoot button{display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--dim-2)}
+.cfoot .ic{width:13px;height:13px}
+.cfoot button.on{color:var(--lav)}
+.cfoot button.on .ic{fill:var(--lav);stroke:var(--lav)}
+.cm.reply{margin-left:39px;padding-left:12px;border-left:1px solid rgba(255,255,255,.09);border-bottom:0}
+.cm.reply .av{width:24px;height:24px}
+.replywrap{padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.045)}
+.more{width:100%;margin:4px 0 18px;height:38px;border-radius:12px;font-size:11.5px;color:var(--dim);
+  border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)}
+
+.composer{position:absolute;left:0;right:0;bottom:0;z-index:9;display:flex;gap:9px;align-items:center;
+  padding:10px 16px 24px;background:linear-gradient(180deg,rgba(7,10,23,.15),rgba(7,10,23,.96) 44%);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.05)}
+.composer .in{flex:1;height:44px;border-radius:13px;background:rgba(255,255,255,.055);
+  border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;padding:0 13px;
+  font-size:12.5px;color:rgba(243,236,224,.4)}
+.composer .send{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;
+  background:linear-gradient(150deg,#DAC9FB,#A48BDB);color:#150F2A;flex:0 0 auto}
+.composer .send .ic{width:18px;height:18px}
+
+/* ---------- channel ---------- */
+#v-channel{background:linear-gradient(180deg,#0A0E1F 0%,var(--bg) 30%)}
+.ch-scroll{flex:1;overflow-y:auto;padding-bottom:88px;scrollbar-width:none}
+.ch-scroll::-webkit-scrollbar{display:none}
+.prof{display:flex;align-items:center;gap:13px;padding:12px 20px 0}
+.prof .av{width:56px;height:56px;border-radius:50%;position:relative;flex:0 0 auto;
+  background:radial-gradient(circle at 35% 30%,#F3E8FF,#9C87CE 58%,#2E2650);
+  box-shadow:0 0 0 1px rgba(243,236,224,.16),0 0 26px rgba(160,130,230,.22)}
+.prof .av::after{content:'';position:absolute;right:-1px;bottom:-1px;width:16px;height:16px;border-radius:50%;
+  background:#8EE3C4;border:2px solid #0A0E1F}
+.prof .av svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:26px;height:26px}
+.prof h2{font-family:'Dream Serif';font-weight:400;font-size:19px;margin:0;letter-spacing:-.02em}
+.prof p{margin:4px 0 0;font-size:11.5px;color:var(--dim-2)}
+.prof .streak{margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 9px;border-radius:12px;background:rgba(231,207,161,.09);border:1px solid rgba(231,207,161,.18)}
+.prof .streak b{font-size:13px;color:var(--gold);font-weight:500}
+.prof .streak span{font-size:9px;color:rgba(231,207,161,.7);letter-spacing:.02em}
+
+.stats{display:flex;margin:16px 20px 0;padding:11px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{flex:1;text-align:center;position:relative}
+.stat+.stat::before{content:'';position:absolute;left:0;top:4px;bottom:4px;width:1px;background:rgba(243,236,224,.08)}
+.stat b{display:block;font-size:15px;font-weight:500;letter-spacing:-.01em}
+.stat span{display:block;font-size:10px;color:var(--dim-2);margin-top:4px}
+
+.rev{position:relative;margin:14px 20px 0;padding:13px 14px 12px;border-radius:16px;overflow:hidden;
+  background:linear-gradient(150deg,rgba(201,182,240,.13),rgba(255,255,255,.028));
+  border:1px solid rgba(201,182,240,.19)}
+.rev::after{content:'';position:absolute;right:-40px;top:-52px;width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle,rgba(201,182,240,.22),transparent 70%)}
+.revtop{display:flex;justify-content:space-between;align-items:flex-start;position:relative;z-index:1}
+.revtop .l{font-size:10px;color:rgba(243,236,224,.5);letter-spacing:.1em}
+.revtop .v{font-family:'Dream Serif';font-size:19px;margin-top:5px;letter-spacing:-.01em}
+.revtop .v em{font-style:normal;font-size:10px;color:var(--dim-2);margin-left:5px;letter-spacing:0;font-family:'Pretendard'}
+.revtop .r{text-align:right}
+.revtop .r b{display:block;font-size:12.5px;font-weight:500}
+.revtop .r span{display:block;font-size:9.5px;color:var(--dim-2);margin-top:3px}
+.meter{height:4px;border-radius:3px;background:rgba(255,255,255,.09);margin:11px 0 8px;overflow:hidden;position:relative;z-index:1}
+.meter i{display:block;height:100%;width:38%;border-radius:3px;background:linear-gradient(90deg,#B49BE8,#E7CFA1)}
+.revfoot{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.revfoot span{font-size:10px;color:var(--dim-2)}
+.revfoot .support{height:28px;padding:0 11px;border-radius:9px;font-size:10.5px;color:var(--gold);
+  background:rgba(231,207,161,.1);border:1px solid rgba(231,207,161,.24);display:flex;align-items:center;gap:5px}
+.revfoot .support .ic{width:12px;height:12px}
+
+.ch-tabs{display:flex;gap:18px;padding:16px 20px 0;border-bottom:1px solid rgba(255,255,255,.06);margin-top:16px}
+.ch-tabs button{font-size:12px;color:var(--dim-2);padding-bottom:9px;position:relative}
+.ch-tabs button.on{color:var(--cream)}
+.ch-tabs button.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--lav);border-radius:2px}
+.ch-tabs button i{font-style:normal;font-size:10px;color:var(--dim-2);margin-left:3px}
+.dlist{padding-top:2px}
+.drow{display:flex;gap:12px;padding:10px 20px;align-items:center}
+.drow .th{width:54px;height:66px;border-radius:10px;flex:0 0 auto;border:1px solid rgba(243,236,224,.09);position:relative}
+.drow .th.photo{background-size:cover;background-position:50% 58%}
+.drow .th.sea{background:linear-gradient(165deg,#1b2e4e,#2b6470 58%,#0a1526)}
+.drow .th.forest{background:linear-gradient(165deg,#0a1a16,#1d4a3c 62%,#07100f)}
+.drow .th.room{background:linear-gradient(165deg,#241b33,#584066 60%,#14101f)}
+.drow .th.subway{background:linear-gradient(165deg,#101a2c,#2c3b58 60%,#0a0e18)}
+.drow .tt{font-size:13px;line-height:1.4;color:rgba(243,236,224,.92)}
+.drow .tm{display:flex;align-items:center;gap:9px;margin-top:6px;font-size:10.5px;color:var(--dim-2)}
+.drow .tm .ic{width:12px;height:12px;stroke-width:1.7}
+.drow .tm span{display:flex;align-items:center;gap:3px}
+.drow .new{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--lav);
+  box-shadow:0 0 0 2px rgba(201,182,240,.2)}
+.drow .flag{margin-left:auto;font-size:9px;color:var(--lav);border:1px solid rgba(201,182,240,.3);
+  padding:2px 5px;border-radius:5px}
+
+/* ---------- category chips & tags ---------- */
+.catrow{position:absolute;top:55px;left:0;right:0;z-index:17;display:flex;gap:6px;padding:0 14px 6px;
+  overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent 100%);
+  mask-image:linear-gradient(90deg,#000 90%,transparent 100%)}
+.catrow::-webkit-scrollbar{display:none}
+.cchip{flex:0 0 auto;height:26px;padding:0 10px;border-radius:9px;font-size:10.5px;color:rgba(243,236,224,.62);
+  background:rgba(9,12,26,.46);border:1px solid rgba(243,236,224,.12);display:flex;align-items:center;gap:5px;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.cchip.on{color:#141020;background:linear-gradient(150deg,#EADDFB,#C3ADEC);border-color:transparent;font-weight:500}
+.cchip .ic{width:11px;height:11px}
+
+.tags{display:flex;align-items:center;gap:5px;margin:0 0 7px}
+.cat,.emo{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:6px;font-size:9px;letter-spacing:0;flex:0 0 auto}
+.cat{color:#D9C8FA;background:rgba(201,182,240,.12);border:1px solid rgba(201,182,240,.24)}
+.cat.sub{color:rgba(201,182,240,.7);background:transparent;border-style:dashed;border-color:rgba(201,182,240,.2)}
+.emo{color:rgba(243,236,224,.6);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06)}
+.tags .src{margin-left:auto;height:18px}
+
+/* ---------- category view ---------- */
+#v-category{background:linear-gradient(180deg,#0A0E1F 0%,#070A17 38%)}
+.cathd{flex:0 0 58px;height:58px;display:flex;align-items:center;gap:6px;padding:5px 12px 0}
+.cathd .ct{flex:1;min-width:0;text-align:center}
+.cathd h2{font-family:'Dream Serif';font-weight:400;font-size:18px;margin:0;letter-spacing:-.02em}
+.cathd .ct span{display:block;font-size:10px;color:var(--dim-2);margin-top:3px}
+.catrow.static{position:relative;top:auto;left:auto;right:auto;flex:0 0 auto;padding:0 14px 10px;
+  border-bottom:1px solid rgba(255,255,255,.06);-webkit-mask-image:none;mask-image:none}
+.catfeed{position:relative;inset:auto;flex:1;min-height:0;height:auto}
+.catfeed .card{height:100%}
+.catfeed .catrow{padding-top:10px}
+.catempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:0 34px;text-align:center}
+.catempty p{font-size:12.5px;line-height:1.7;color:var(--dim);margin:0}
+
+/* gradient dreamscapes for archive cards */
+.gscape{position:absolute;inset:0;background:linear-gradient(170deg,var(--c1) 0%,var(--c2) 55%,var(--c3) 100%)}
+.gscape .stars{position:absolute;inset:0;opacity:.75;background-image:
+  radial-gradient(1.3px 1.3px at 12% 18%, rgba(255,255,255,.75), transparent 60%),
+  radial-gradient(1.1px 1.1px at 28% 42%, rgba(255,255,255,.5), transparent 60%),
+  radial-gradient(1.6px 1.6px at 44% 12%, rgba(255,255,255,.6), transparent 60%),
+  radial-gradient(1px 1px at 62% 34%, rgba(255,255,255,.42), transparent 60%),
+  radial-gradient(1.4px 1.4px at 78% 16%, rgba(255,255,255,.6), transparent 60%),
+  radial-gradient(1px 1px at 88% 46%, rgba(255,255,255,.45), transparent 60%),
+  radial-gradient(1.2px 1.2px at 18% 40%, rgba(255,255,255,.3), transparent 60%),
+  radial-gradient(1px 1px at 70% 30%, rgba(255,255,255,.28), transparent 60%)}
+.gscape .orb{position:absolute;left:var(--ox,70%);top:var(--oy,24%);width:215px;height:215px;transform:translate(-50%,-50%);
+  border-radius:50%;background:radial-gradient(circle,var(--orb) 0%,transparent 68%);opacity:.9}
+.gscape .disc{position:absolute;left:var(--ox);top:var(--oy);width:38px;height:38px;transform:translate(-50%,-50%);
+  border-radius:50%;background:var(--orb);opacity:.85;filter:blur(.3px);box-shadow:0 0 26px rgba(230,220,255,.25)}
+.gscape .ring{position:absolute;left:var(--ox);top:var(--oy);width:186px;height:186px;transform:translate(-50%,-50%);
+  border-radius:50%;border:1px solid rgba(232,222,255,.14);box-shadow:0 0 70px rgba(200,180,255,.1)}
+.gscape .ridge{position:absolute;left:0;bottom:6%;width:100%;height:48%;filter:blur(.8px)}
+.gscape .ridge path{fill:rgba(5,6,14,.55);stroke:rgba(228,218,255,.17);stroke-width:1}
+.gscape .ridge path:first-child{fill:rgba(7,9,20,.38);stroke:rgba(228,218,255,.12)}
+.gscape .mist{position:absolute;left:-15%;right:-15%;bottom:22%;height:36%;background:linear-gradient(180deg,transparent,rgba(220,208,255,.1) 48%,transparent);filter:blur(8px)}
+
+/* ---------- record: progress + tag step ---------- */
+#v-record{background:radial-gradient(95% 48% at 50% 40%,rgba(96,78,170,.16),transparent 72%),linear-gradient(180deg,#0A0E1F 0%,#070A17 64%)}
+.rec-prog{flex:0 0 auto;padding:0 22px}
+.rec-wrap.center{justify-content:center;padding-bottom:14px}
+.recap{margin-top:16px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.recap .row{display:flex;gap:9px;font-size:10.8px;line-height:1.6;color:rgba(243,236,224,.74)}
+.recap .row+.row{margin-top:2px}
+.recap .k{flex:0 0 40px;color:var(--dim-2);white-space:nowrap}
+.recap .row b{font-weight:400;color:rgba(243,236,224,.86)}
+.tlbl{display:flex;align-items:center;justify-content:space-between;margin:15px 0 0;font-size:10.5px;letter-spacing:.06em;color:var(--dim-2)}
+.tlbl span{letter-spacing:0;font-size:9.5px;color:rgba(201,182,240,.8);display:flex;align-items:center;gap:4px}
+.tlbl span .ic{width:11px;height:11px}
+.suggest{margin-top:10px;display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--dim-2)}
+.suggest .ic{width:12px;height:12px;color:var(--lav-2)}
+.suggest b{font-weight:500;color:rgba(201,182,240,.9)}
+.tagstep{flex:1;display:flex;flex-direction:column}
+.tag-note{margin-top:auto;padding:24px 0 6px;display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:10.5px;color:rgba(243,236,224,.34);letter-spacing:.01em}
+.tag-note .ic{width:12px;height:12px;color:var(--lav-2)}
+.hidden{display:none !important}
+.create-tags{margin-top:12px}
+
+/* ---------- topbar / curation ---------- */
+.topbar{position:absolute;top:0;left:0;right:0;height:56px;z-index:18;display:flex;align-items:center;
+  justify-content:space-between;padding:8px 14px 0;
+  background:linear-gradient(180deg,rgba(5,8,18,.88) 0%,rgba(5,8,18,.4) 60%,transparent 100%)}
+.brand{display:flex;align-items:center;gap:7px}
+.brand b{font-family:'Dream Serif';font-weight:400;font-size:18px;letter-spacing:.03em}
+.topacts{display:flex;align-items:center;gap:7px}
+.tact{position:relative;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:rgba(243,236,224,.86)}
+.tact .ic{width:16px;height:16px}
+.ndot{position:absolute;top:6px;right:7px;width:5px;height:5px;border-radius:50%;background:var(--lav);
+  box-shadow:0 0 0 2px rgba(10,12,26,.9)}
+.pfp{width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.22);
+  background:radial-gradient(circle at 35% 30%,#F1E6FF,#9C87CE 58%,#3A3066)}
+.today{display:flex;align-items:center;gap:8px;height:27px;padding:0 10px;border-radius:10px;
+  background:rgba(9,12,26,.46);border:1px solid rgba(243,236,224,.13);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:10px;color:rgba(243,236,224,.7)}
+.tdots{display:flex;gap:3px}
+.tdots i{width:3.5px;height:3.5px;border-radius:50%;background:rgba(243,236,224,.2);transition:background .25s}
+.tdots i.on{background:var(--gold);box-shadow:0 0 6px rgba(231,207,161,.5)}
+
+.src{display:inline-flex;align-items:center;height:17px;padding:0 5px;border-radius:5px;font-size:9px;
+  letter-spacing:0;border:1px solid transparent;flex:0 0 auto}
+.src.human{color:#EFD3A4;background:rgba(231,207,161,.1);border-color:rgba(231,207,161,.22)}
+.src.ai{color:#C7B1F2;background:rgba(201,182,240,.1);border-color:rgba(201,182,240,.26)}
+
+/* ---------- dreamscapes ---------- */
+.scape{position:absolute;inset:0}
+.scape svg{display:block;width:100%;height:100%;object-fit:cover}
+
+/* ---------- ad card ---------- */
+.card.ad{background:#080A18}
+.card.ad .media{flex:0 0 40%;height:40%}
+.adsky{position:absolute;inset:0}
+.adsky svg{display:block;width:100%;height:100%}
+.adlabel{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;
+  font-size:9.5px;letter-spacing:.05em;color:rgba(243,236,224,.86);
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
+.adrowtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.adbody{padding:14px 20px 74px;margin-top:-14px}
+.brandrow{display:flex;align-items:center;gap:10px}
+.appicon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;
+  background:linear-gradient(150deg,#E1D2FF,#8E77C9);box-shadow:0 7px 20px rgba(140,110,220,.3)}
+.appicon svg{width:26px;height:26px}
+.bname b{display:block;font-size:13px;font-weight:600;letter-spacing:0}
+.bname span{display:block;font-size:10.5px;color:var(--dim-2);margin-top:3px}
+.adx{margin-left:auto;font-size:10.5px;color:var(--dim-2);border-bottom:1px solid rgba(243,236,224,.18);padding-bottom:1px}
+.adtitle{font-family:'Dream Serif';font-weight:400;font-size:23px;line-height:1.44;margin:17px 0 0;letter-spacing:-.025em}
+.adsub{margin:9px 0 0;font-size:11.5px;line-height:1.6;color:var(--dim-2)}
+.adcta{margin-top:14px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:13.5px;font-weight:600;color:#140F28;background:linear-gradient(150deg,#DAC9FB,#A48BDB)}
+.adcta .ic{width:16px;height:16px;fill:currentColor;stroke:none}
+.adpreview{display:flex;align-items:center;gap:11px;margin-top:15px;padding:10px 12px;border-radius:13px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}
+.adpreview .pbtn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+  background:linear-gradient(150deg,#DAC9FB,#A48BDB);color:#140F28}
+.adpreview .pbtn .ic{width:14px;height:14px;fill:currentColor;stroke:none}
+.adpreview .ptx{flex:1;min-width:0}
+.adpreview b{display:block;font-size:11.5px;font-weight:500;color:rgba(243,236,224,.9)}
+.adpreview span{display:block;font-size:10px;color:var(--dim-2);margin-top:3px}
+.adpreview .eq{display:flex;align-items:flex-end;gap:2px;height:16px}
+.adpreview .eq i{width:2px;border-radius:2px;background:rgba(201,182,240,.55)}
+.adproof{display:flex;align-items:center;gap:8px;margin-top:11px;font-size:10.2px;color:rgba(243,236,224,.5)}
+.adproof .avs{display:flex;flex:0 0 auto}
+.adproof .avs i{width:17px;height:17px;border-radius:50%;margin-left:-5px;border:1.5px solid #0b0819;
+  background:radial-gradient(circle at 35% 30%,#e6dbff,#9C87CE 65%,#3a3060)}
+.adproof .avs i:first-child{margin-left:0}
+.adproof .avs i:nth-child(2){background:radial-gradient(circle at 35% 30%,#ffe6c8,#C89B6B 65%,#4A3423)}
+.adproof .avs i:nth-child(3){background:radial-gradient(circle at 35% 30%,#d8f2e6,#6FA693 65%,#223D35)}
+.adfoot{display:flex;justify-content:space-between;margin-top:10px;font-size:9.5px;color:rgba(243,236,224,.3)}
+
+/* ---------- end of today's dreams ---------- */
+.endcard{align-items:center;justify-content:center;text-align:center;padding:0 30px 78px;
+  background:radial-gradient(120% 68% at 50% 24%,#151B3D 0%,#0A0E21 50%,#05070F 100%)}
+.endcard::after{content:'';position:absolute;top:12%;left:50%;transform:translateX(-50%);width:280px;height:280px;
+  border-radius:50%;background:radial-gradient(circle,rgba(160,130,230,.18),transparent 68%);pointer-events:none}
+.endwrap{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;width:100%}
+.endmoon{width:60px;height:60px;margin-bottom:20px;filter:drop-shadow(0 0 18px rgba(210,190,255,.35))}
+.endkicker{font-size:10px;letter-spacing:.17em;color:var(--dim-2);margin:0}
+.endcard h2{font-family:'Dream Serif';font-weight:400;font-size:27px;line-height:1.46;margin:13px 0 0;letter-spacing:-.025em}
+.endsubfont{font-size:12.5px;line-height:1.75;color:var(--dim);margin:14px 0 0;font-weight:300}
+.endsrc{display:flex;align-items:center;gap:9px;margin-top:17px;font-size:10.5px;color:rgba(243,236,224,.44)}
+.endsrc i{width:2px;height:2px;border-radius:50%;background:rgba(243,236,224,.28)}
+.endsrc b{font-weight:500;color:rgba(243,236,224,.72)}
+.endcard .btn{width:100%;max-width:264px}
+.endcard .btn.primary{margin-top:24px}
+.endcard .btn.ghost{margin-top:9px;height:46px;font-size:13px}
+.endnote{margin:16px 0 0;font-size:10.5px;color:rgba(243,236,224,.36)}
+
+/* ---------- channel starter ---------- */
+.starter{display:flex;align-items:center;gap:11px;margin:12px 20px 0;padding:10px 11px;border-radius:14px;
+  background:linear-gradient(100deg,rgba(201,182,240,.1),rgba(255,255,255,.025));
+  border:1px solid rgba(201,182,240,.16)}
+.starter .si{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:0 0 auto;
+  background:rgba(201,182,240,.14);color:var(--lav)}
+.starter .si .ic{width:15px;height:15px}
+.starter .tx{flex:1;min-width:0}
+.starter b{display:block;font-size:11.5px;font-weight:500;color:rgba(243,236,224,.92)}
+.starter span{display:block;font-size:10px;line-height:1.4;color:var(--dim-2);margin-top:3px}
+.starter button{flex:0 0 auto;height:29px;padding:0 10px;border-radius:9px;font-size:10.5px;font-weight:500;
+  color:#141020;background:linear-gradient(150deg,#EADFFC,#B9A2E4)}
+
+/* ---------- overlays ---------- */
+.grain{position:absolute;inset:0;z-index:70;pointer-events:none;opacity:.055;mix-blend-mode:soft-light;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+.toast{position:absolute;left:50%;bottom:104px;transform:translate(-50%,10px);z-index:90;max-width:300px;
+  padding:10px 16px;border-radius:12px;font-size:12px;text-align:center;color:var(--cream);
+  background:rgba(24,20,44,.94);border:1px solid rgba(243,236,224,.14);box-shadow:0 12px 34px rgba(0,0,0,.45);
+  opacity:0;pointer-events:none;transition:opacity .25s, transform .25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ================= app additions (real build) ================= */
+@supports (height: 100dvh){
+  .app{height:100dvh}
+}
+.tabbar{padding-bottom:env(safe-area-inset-bottom)}
+.composer{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.media .shot{background-color:#0A0E1F}
+.shot{background-size:cover;background-position:50% 50%}
+
+/* create: editable title */
+.titlefield{margin:18px 0 0}
+.titlefield .lbl{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;letter-spacing:.13em;color:var(--dim-2)}
+.titlefield .lbl em{font-style:normal;letter-spacing:0;font-size:9.5px;color:rgba(201,182,240,.7)}
+.titlefield input{width:100%;margin-top:6px;background:transparent;border:0;border-bottom:1px solid rgba(243,236,224,.14);
+  font-family:'Dream Serif';font-size:22px;line-height:1.42;color:var(--cream);padding:2px 0 9px;outline:none;letter-spacing:-.02em;border-radius:0}
+.titlefield input::placeholder{color:rgba(243,236,224,.22)}
+.titlefield input:focus{border-bottom-color:rgba(201,182,240,.5)}
+
+/* composer input */
+.composer .in input{flex:1;width:100%;min-width:0;background:none;border:0;outline:none;font-size:12.5px;color:var(--cream);letter-spacing:inherit}
+.composer .in input::placeholder{color:rgba(243,236,224,.4)}
+.composer .send:disabled{opacity:.4}
+
+/* empty states */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;padding:44px 32px;text-align:center}
+.empty .ei{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(201,182,240,.1);color:var(--lav);border:1px solid rgba(201,182,240,.18)}
+.empty .ei .ic{width:20px;height:20px}
+.empty b{font-family:'Dream Serif';font-weight:400;font-size:16px;letter-spacing:-.01em}
+.empty p{margin:0;font-size:11.5px;line-height:1.7;color:var(--dim-2)}
+.empty button{height:40px;padding:0 16px;border-radius:12px;font-size:12px;font-weight:500;color:#141020;
+  background:linear-gradient(150deg,#EADFFC,#B9A2E4)}
+
+/* dream detail */
+#v-dream{background:linear-gradient(180deg,#0A0E1F 0%,#070A17 38%)}
+#v-dream .feed{position:relative;inset:auto;flex:1;min-height:0}
+
+/* channel: pending revenue */
+.rev.pending .meter i{width:0%}
+.tag-note.small{padding:16px 0 4px}
+.meta-warn{font-size:10px;color:rgba(243,236,224,.3)}
+.drow .th{overflow:hidden}
+.mini .th{overflow:hidden}
+.dlist .empty{padding:34px 26px 10px}
+
+/* dreamscape layers */
+.gscape .ring{border-color:rgba(232,222,255,.09);box-shadow:0 0 90px rgba(200,180,255,.07);width:172px;height:172px}
+.gscape .disc{width:31px;height:31px;opacity:.82;box-shadow:0 0 36px rgba(240,232,255,.42)}
+.gscape .halo{position:absolute;left:var(--ox);top:var(--oy);width:330px;height:330px;transform:translate(-50%,-50%);
+  border-radius:50%;background:radial-gradient(circle, transparent 40%, rgba(242,236,255,.05) 47%, transparent 64%)}
+.gscape .haze{position:absolute;left:-10%;right:-10%;bottom:24%;height:28%;pointer-events:none;
+  background:radial-gradient(58% 100% at 50% 100%, rgba(255,255,255,.07), transparent 72%);filter:blur(12px)}
+.gscape .ridge.far{bottom:17%;height:31%;opacity:.62;filter:blur(2px)}
+.gscape .ridge.far path{fill:rgba(9,11,24,.45);stroke:rgba(228,218,255,.09)}
+
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ================= FEED ================= -->
+  <section class="view active" id="v-feed">
+    <div class="feed" id="feed"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15.6 3.2A9 9 0 1 0 20.8 15 7.2 7.2 0 0 1 15.6 3.2z" fill="none" stroke="#E7CFA1" stroke-width="1.4" stroke-linejoin="round"/>
+        </svg>
+        <b>꿈결</b>
+      </div>
+      <div class="today" aria-label="오늘의 꿈 진행">
+        <span class="tdots" id="tdots"><i class="on"></i><i></i><i></i><i></i><i></i></span>
+        <span id="todayLabel">오늘의 꿈 5개</span>
+      </div>
+      <div class="topacts">
+        <button class="tact" id="searchTop" aria-label="검색"><svg class="ic"><use href="#i-search"/></svg></button>
+        <button class="tact" id="bellTop" aria-label="알림"><svg class="ic"><use href="#i-bell"/></svg><i class="ndot"></i></button>
+        <button class="pfp" data-go="channel" aria-label="내 채널"></button>
+      </div>
+    </header>
+
+    <div class="catrow" id="catrow"></div>
+
+    <div class="hint" id="nextHint">
+      <button id="nextDream">다음 꿈<svg class="ic"><use href="#i-chevron-down"/></svg></button>
+    </div>
+
+    <nav class="tabbar">
+      <button class="tab on" data-go="feed"><svg class="ic"><use href="#i-home"/></svg><span>피드</span></button>
+      <button class="tab rec" data-go="record"><span class="recbtn"><svg class="ic"><use href="#i-plus"/></svg></span><span>기록</span></button>
+      <button class="tab" data-go="channel"><svg class="ic"><use href="#i-user"/></svg><span>채널</span></button>
+    </nav>
+  </section>
+
+  <!-- ================= CATEGORY ================= -->
+  <section class="view sheet" id="v-category">
+    <header class="cathd">
+      <button class="iconbtn" data-go="feed" aria-label="뒤로"><svg class="ic"><use href="#i-chevron-left"/></svg></button>
+      <div class="ct"><h2 id="catTitle">SF·초현실</h2><span id="catSub">0개의 꿈 · 새로 올라온 순</span></div>
+      <button class="iconbtn" id="searchCat" aria-label="검색"><svg class="ic"><use href="#i-search"/></svg></button>
+    </header>
+    <div class="catrow static" id="catrow2"></div>
+    <div class="feed catfeed" id="catfeed"></div>
+    <div class="empty hidden" id="catempty">
+      <span class="ei"><svg class="ic"><use href="#i-sparkle"/></svg></span>
+      <b>아직 이 결의 꿈이 없어요</b>
+      <p>이 카테고리의 첫 꿈을 남겨 보세요.<br>남긴 꿈은 여기와 내 채널에 함께 쌓여요.</p>
+      <button data-go="record">꿈 기록하기</button>
+    </div>
+    <nav class="tabbar">
+      <button class="tab on" data-go="feed"><svg class="ic"><use href="#i-home"/></svg><span>피드</span></button>
+      <button class="tab rec" data-go="record"><span class="recbtn"><svg class="ic"><use href="#i-plus"/></svg></span><span>기록</span></button>
+      <button class="tab" data-go="channel"><svg class="ic"><use href="#i-user"/></svg><span>채널</span></button>
+    </nav>
+  </section>
+
+  <!-- ================= RECORD ================= -->
+  <section class="view sheet" id="v-record">
+    <header class="hdr">
+      <button class="iconbtn" data-go="feed" aria-label="닫기"><svg class="ic"><use href="#i-chevron-left"/></svg></button>
+      <span class="t">꿈 기록</span>
+      <button class="ghostbtn" id="clearBtn">비우기</button>
+    </header>
+    <div class="rec-prog">
+      <div class="bars" id="bars"><i class="cur"></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="stepmeta" id="stepmeta">질문 01 / 05 · 장소</div>
+    </div>
+    <div class="rec-wrap center" id="recwrap">
+      <div class="qwrap" id="qwrap">
+        <div class="qno" id="qno">01</div>
+        <h2 class="q" id="q">어디였나요?</h2>
+        <p class="qhint" id="qhint">장소와 시간대까지 떠올려 보세요.</p>
+        <div class="field" id="field"><input id="inp" autocomplete="off" placeholder="예: 우리 집 거실, 늦은 저녁"></div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="tagstep hidden" id="tagstep">
+        <div class="recap" id="recap"></div>
+        <p class="tlbl">소재 카테고리 <span><svg class="ic"><use href="#i-sparkle"/></svg>AI 추천 · 수정 가능</span></p>
+        <div class="chips" id="catpick"></div>
+        <p class="tlbl">감정 태그 <span>최대 2개</span></p>
+        <div class="chips" id="emopick"></div>
+        <div class="tag-note"><svg class="ic"><use href="#i-sparkle"/></svg>이 다섯 칸이 한 장면으로 그려져요</div>
+      </div>
+    </div>
+    <div class="rec-foot">
+      <button class="btn primary" id="recNext">다음</button>
+      <p class="footnote" id="recNote">다섯 칸이면 그림이 나와요 · 1분</p>
+    </div>
+  </section>
+
+  <!-- ================= CREATE ================= -->
+  <section class="view sheet" id="v-create">
+    <header class="hdr">
+      <button class="iconbtn" data-go="record" aria-label="뒤로"><svg class="ic"><use href="#i-chevron-left"/></svg></button>
+      <span class="t">이미지 만들기</span>
+      <button class="iconbtn" id="closeCreate" aria-label="닫기"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="create-scroll">
+      <div class="result shimmer" id="result">
+        <div class="shot" id="resultShot"></div>
+        <div class="wash"></div>
+        <div class="tl"><span class="tag"><svg width="11" height="11" viewBox="0 0 24 24"><path d="M15.6 3.2A9 9 0 1 0 20.8 15 7.2 7.2 0 0 1 15.6 3.2z" fill="none" stroke="#E7CFA1" stroke-width="1.6"/></svg>꿈결 v1</span><span class="tag">화풍 고정</span></div>
+        <div class="load"><div class="spin"></div><span>꿈을 그림으로 옮기는 중…</span></div>
+        <div class="bl"><span class="ok"><svg class="ic"><use href="#i-check"/></svg></span><span id="genMeta">1장 · 생성 1.2초</span></div>
+      </div>
+      <div class="create-body">
+        <div class="titlefield">
+          <span class="lbl">제목 <em>직접 고칠 수 있어요</em></span>
+          <input id="dreamTitle" autocomplete="off" maxlength="40" placeholder="이 꿈의 제목">
+        </div>
+        <div class="tags create-tags" id="createTags"></div>
+        <div class="sec"><span class="lbl">자동 정리된 세 줄</span><button class="edit" id="editAnswers"><svg class="ic"><use href="#i-pencil"/></svg>고치기</button></div>
+        <ul class="three" id="three"></ul>
+        <div class="lock">
+          <svg class="ic"><use href="#i-lock"/></svg>
+          <div><b>화풍 고정 · 꿈결 v1</b><span>모든 꿈이 같은 세계처럼 이어져요</span></div>
+          <button data-go="record" id="changeStyle">변경</button>
+        </div>
+      </div>
+    </div>
+    <div class="create-foot">
+      <button class="btn ghost" id="againBtn">다시 만들기</button>
+      <button class="btn primary" id="postBtn">올리기</button>
+    </div>
+  </section>
+
+  <!-- ================= COMMENTS ================= -->
+  <section class="view sheet" id="v-comments">
+    <header class="hdr">
+      <button class="iconbtn" id="cmBack" aria-label="뒤로"><svg class="ic"><use href="#i-chevron-left"/></svg></button>
+      <span class="t" id="cmTitle">해석 0</span>
+      <button class="iconbtn" id="cmMore" aria-label="더보기"><svg class="ic"><use href="#i-dots"/></svg></button>
+    </header>
+    <div class="thread">
+      <div class="mini">
+        <div class="th" id="cmThumb"></div>
+        <div><div class="tt" id="cmDream">꿈</div><div class="tm" id="cmMeta"></div></div>
+      </div>
+      <h2 class="asktitle">이 꿈, 무슨 뜻일까요?</h2>
+      <p class="asksub"><i class="live"></i><span id="cmLive">지금 7명이 해석을 쓰고 있어요</span></p>
+    </div>
+    <div class="ctabs" id="ctabs">
+      <button class="ctab on" data-sort="like">좋아요순</button>
+      <button class="ctab" data-sort="new">최신순</button>
+      <button class="ctab" data-sort="mine">작성자</button>
+    </div>
+    <div class="clist" id="clist"></div>
+    <div class="composer">
+      <div class="in"><input id="cmInput" autocomplete="off" placeholder="당신의 해석을 남겨 주세요" maxlength="300"></div>
+      <button class="send" id="sendBtn" aria-label="등록"><svg class="ic"><use href="#i-send"/></svg></button>
+    </div>
+  </section>
+
+  <!-- ================= DREAM DETAIL ================= -->
+  <section class="view sheet" id="v-dream">
+    <header class="cathd">
+      <button class="iconbtn" id="dreamBack" aria-label="뒤로"><svg class="ic"><use href="#i-chevron-left"/></svg></button>
+      <div class="ct"><h2 id="dreamTitleTop">꿈</h2><span id="dreamSubTop"></span></div>
+      <button class="iconbtn" aria-label="공유"><svg class="ic"><use href="#i-share"/></svg></button>
+    </header>
+    <div class="feed catfeed" id="onefeed"></div>
+    <nav class="tabbar">
+      <button class="tab" data-go="feed"><svg class="ic"><use href="#i-home"/></svg><span>피드</span></button>
+      <button class="tab rec" data-go="record"><span class="recbtn"><svg class="ic"><use href="#i-plus"/></svg></span><span>기록</span></button>
+      <button class="tab on" data-go="channel"><svg class="ic"><use href="#i-user"/></svg><span>채널</span></button>
+    </nav>
+  </section>
+
+  <!-- ================= CHANNEL ================= -->
+  <section class="view" id="v-channel">
+    <header class="hdr">
+      <span class="t">내 채널</span>
+      <button class="iconbtn" id="chMore" aria-label="설정" style="margin-left:auto"><svg class="ic"><use href="#i-dots"/></svg></button>
+    </header>
+    <div class="ch-scroll">
+      <div class="prof">
+        <div class="av"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 3.6a8.6 8.6 0 1 0 5 11.6 6.9 6.9 0 0 1-5-11.6z" fill="rgba(255,255,255,.5)"/></svg></div>
+        <div><h2>새벽의 기록</h2><p id="profMeta">@saebyeok_dream · 꿈 0개</p></div>
+        <div class="streak"><b id="streakN">0</b><span>연속 기록</span></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="statMine">0</b><span>올린 꿈</span></div>
+        <div class="stat"><b id="statLikes">0</b><span>받은 좋아요</span></div>
+        <div class="stat"><b id="statSaved">0</b><span>저장한 꿈</span></div>
+      </div>
+      <div class="starter">
+        <div class="si"><svg class="ic"><use href="#i-sparkle"/></svg></div>
+        <div class="tx"><b>내 꿈도 씨앗이 돼요</b><span>기록 한 번이면 오늘의 꿈이 한 칸 늘어나요</span></div>
+        <button data-go="record">기록하기</button>
+      </div>
+      <div class="rev pending">
+        <div class="revtop">
+          <div><div class="l">이번 달 · 조회</div><div class="v">0<em>회</em></div></div>
+          <div class="r"><b>정산 전</b><span>수익 정산은 출시 후</span></div>
+        </div>
+        <div class="meter"><i></i></div>
+        <div class="revfoot">
+          <span>내 꿈이 쌓이면 수익 지면이 열려요</span>
+          <button class="support" id="supportBtn"><svg class="ic"><use href="#i-heart"/></svg>후원 받기</button>
+        </div>
+      </div>
+      <div class="ch-tabs" id="chTabs">
+        <button class="on" data-ctab="mine">내 꿈 <i id="tabMineN">0</i></button>
+        <button data-ctab="saved">저장한 꿈 <i id="tabSavedN">0</i></button>
+      </div>
+      <div class="dlist" id="dlist"></div>
+    </div>
+    <nav class="tabbar">
+      <button class="tab" data-go="feed"><svg class="ic"><use href="#i-home"/></svg><span>피드</span></button>
+      <button class="tab rec" data-go="record"><span class="recbtn"><svg class="ic"><use href="#i-plus"/></svg></span><span>기록</span></button>
+      <button class="tab on" data-go="channel"><svg class="ic"><use href="#i-user"/></svg><span>채널</span></button>
+    </nav>
+  </section>
+
+  <div class="grain"></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.2s-7.4-4.6-7.4-10.1A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.4 2.8c0 5.5-7.4 10.1-7.4 10.1z"/></symbol>
+  <symbol id="i-comment" viewBox="0 0 24 24"><path d="M20.5 11.6a7.7 7.7 0 0 1-7.7 7.7H9.2L4.6 22v-4.3a7.7 7.7 0 0 1-1-3.8 7.7 7.7 0 0 1 7.7-7.7h1.5a7.7 7.7 0 0 1 7.7 7.7z"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4h10v16.2l-5-3.7-5 3.7z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12.6V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6.4M12 15.4V4.2M8.2 8l3.8-3.9L15.8 8"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9.4l6 6 6-6"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M14.8 5.5l-6.6 6.6 6.6 6.6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13.4M13 6.6l5.4 5.4-5.4 5.4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8L20.4 20.4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M17.8 16.4H6.2l1.5-2.2v-4a4.3 4.3 0 1 1 8.6 0v4z"/><path d="M10.2 19.2a2 2 0 0 0 3.6 0"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.4v13.2M5.4 12h13.2"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.4 10.8L12 4.2l7.6 6.6v7.8a1.2 1.2 0 0 1-1.2 1.2h-4.2v-5.8H9.8v5.8H5.6a1.2 1.2 0 0 1-1.2-1.2z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.9"/><path d="M4.8 20.4c1.5-3.9 4.2-5.8 7.2-5.8s5.7 1.9 7.2 5.8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.2 12.8l4.3 4.2L18.8 6.6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.4 6.4l11.2 11.2M17.6 6.4L6.4 17.6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.4 5.2l10.4 6.8-10.4 6.8z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.6" width="14" height="9.4" rx="2.2"/><path d="M8.2 10.6V8.2a3.8 3.8 0 0 1 7.6 0v2.4"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M15.4 5.2l3.4 3.4L8.6 18.8l-4.2 1 1-4.2z"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4.2 11.8l15.6-7.4-5.6 15.4-2.8-5.6z"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.4l1.9 5.5 5.5 1.9-5.5 1.9L12 18.2l-1.9-5.5-5.5-1.9 5.5-1.9z"/></symbol>
+</svg>
+
+<script>
+/* 꿈결 — 꿈 피드 PWA
+   모든 상태는 localStorage('ggyeol.v1')에 남습니다. */
+(function () {
+  'use strict';
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var fmt = function (n) { return Number(n || 0).toLocaleString('ko-KR'); };
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+
+  /* ================= storage ================= */
+  var KEY = 'ggyeol.v1';
+  function fresh() {
+    return { v: 1, likes: {}, saves: {}, comments: {}, mine: [], adHidden: false, chTab: 'mine' };
+  }
+  var S = fresh();
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) S = Object.assign(fresh(), JSON.parse(raw));
+  } catch (e) { S = fresh(); }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); }
+    catch (e) { toast('저장 공간이 부족해요'); }
+  }
+
+  /* ================= taxonomy ================= */
+  var CATS = ['전체', '일상', '사람', '추격', '물·바다', '이상한 공간', 'SF·초현실', '상실', '반려동물·아이'];
+  var CATS8 = CATS.slice(1);
+  var EMOS = ['편안', '불안', '서운', '벅참', '그리움', '설렘'];
+
+  var PAL = {
+    '일상': { c1: '#171018', c2: '#3a2a30', c3: '#0a070a', orb: '#f0d3a8' },
+    '사람': { c1: '#150f24', c2: '#3a2a55', c3: '#080610', orb: '#d8c4ff' },
+    '추격': { c1: '#1a0a0c', c2: '#4a1218', c3: '#0a0406', orb: '#ffb08a' },
+    '물·바다': { c1: '#061423', c2: '#15505e', c3: '#040b12', orb: '#bfe8ff' },
+    '이상한 공간': { c1: '#12101c', c2: '#3a2a3a', c3: '#06050a', orb: '#e0c8a8' },
+    'SF·초현실': { c1: '#0a0a2e', c2: '#2b1d5e', c3: '#070714', orb: '#b9a6ff' },
+    '상실': { c1: '#101319', c2: '#2c3446', c3: '#06070b', orb: '#cfd8e8' },
+    '반려동물·아이': { c1: '#1c1410', c2: '#4a3222', c3: '#0b0705', orb: '#ffd9a0' }
+  };
+
+  function hash(str) {
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function makeScape(cat, seed, variant) {
+    var p = PAL[cat] || PAL['일상'];
+    var h = hash(String(seed || 'dream') + ':' + (variant || 0));
+    return {
+      c1: p.c1, c2: p.c2, c3: p.c3, orb: p.orb,
+      ox: (24 + (h % 52)) + '%',
+      oy: (17 + ((h >> 7) % 18)) + '%',
+      rot: (h >> 11) % 40,
+      ridge: (h >> 3) % 3
+    };
+  }
+
+  var RIDGES = [
+    ['M0 132 Q58 100 118 120 T238 112 T390 126 V240 H0 Z', 'M0 168 Q76 142 154 160 T310 150 T390 160 V240 H0 Z',
+     'M0 186 Q64 168 132 180 T252 172 T390 182 V240 H0 Z'],
+    ['M0 140 Q70 96 132 128 T250 104 T390 134 V240 H0 Z', 'M0 176 Q64 150 148 168 T300 146 T390 166 V240 H0 Z',
+     'M0 196 Q74 176 140 190 T268 180 T390 192 V240 H0 Z'],
+    ['M0 122 Q48 108 112 132 T236 120 T390 118 V240 H0 Z', 'M0 158 Q88 132 160 152 T294 158 T390 148 V240 H0 Z',
+     'M0 182 Q70 160 146 176 T286 168 T390 178 V240 H0 Z']
+  ];
+
+  function scapeHTML(s) {
+    var rs = RIDGES[s.ridge || 0];
+    return '<div class="gscape" style="--c1:' + s.c1 + ';--c2:' + s.c2 + ';--c3:' + s.c3 + ';--orb:' + s.orb +
+      ';--ox:' + s.ox + ';--oy:' + s.oy + '">' +
+      '<i class="stars" style="transform:rotate(' + (s.rot || 0) + 'deg) scale(1.25)"></i>' +
+      '<i class="orb"></i><i class="halo"></i><i class="disc"></i><i class="ring"></i><i class="mist"></i><i class="haze"></i>' +
+      '<svg class="ridge far" viewBox="0 0 390 240" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="' + (rs[2] || rs[0]) + '"/></svg>' +
+      '<svg class="ridge" viewBox="0 0 390 240" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="' + rs[0] + '"/><path d="' + rs[1] + '"/></svg></div>';
+  }
+
+  /* ================= dream data ================= */
+  var TODAY = [
+    { id: 'd1', cat: '반려동물·아이', t: '아기가 말함', by: '@새벽의기록', when: '3시간 전', views: '12.4만',
+      likes: 8412, cm: 1204, saves: 2860, human: true, today: true, img: 'seed-03-baby-talks.webp', pos: '50% 52%',
+      emo: ['편안', '벅참'], q: '아기는 무슨 말을 하려 했을까요?',
+      lines: ['친척들이 다녀간 거실, 아기 침대만 혼자 빛났다.', '아기가 나를 보고 또박또박 내 이름을 불렀다.', '다들 웃고 있었는데, 나만 못 들은 척 고개를 돌렸다.'] },
+    { id: 'd2', cat: '이상한 공간', t: '안 쓰는 방', by: '@씨앗 02', when: '오늘', views: '4,120',
+      likes: 1240, cm: 318, saves: 470, today: true, img: 'seed-01-extra-room.webp', pos: '50% 50%',
+      emo: ['불안', '서운'], q: '이 방은 왜 이제야 보였을까요?',
+      lines: ['우리 집에 한 번도 들어가 본 적 없는 방이 있었다.', '문을 열자 그 안에 우리 집이 또 있었다.', '한 겹 더 들어가니, 이번엔 내가 없었다.'] },
+    { id: 'd3', cat: '물·바다', sub: '이상한 공간', t: '물속의 엘리베이터', by: '@씨앗 07', when: '오늘', views: '6.7만',
+      likes: 5120, cm: 812, saves: 1460, today: true, img: 'seed-02-elevator.webp', pos: '50% 48%',
+      emo: ['불안', '벅참'], q: '몇 층에 멈춘 걸까요?',
+      lines: ['엘리베이터 버튼이 전부 물속에 잠겨 있었다.', '문이 열리자 복도가 아니라 바다가 나왔다.', '숨을 참았는데, 이상하게 숨이 쉬어졌다.'] },
+    { id: 'd4', cat: '상실', t: '이가 빠짐', by: '@씨앗 03', when: '오늘', views: '2.1만',
+      likes: 3204, cm: 486, saves: 940, today: true, img: 'seed-04-tooth.webp', pos: '50% 55%',
+      emo: ['불안', '서운'], q: '빠진 이는 어디로 갔을까요?',
+      lines: ['웃다가 이가 하나 빠져 손바닥에 떨어졌다.', '피는 나지 않았고, 이는 아직 따뜻했다.', '거울 속의 나는 아무 일 없다는 얼굴이었다.'] },
+    { id: 'd5', cat: '상실', t: '놓친 기차', by: '@씨앗 05', when: '오늘', views: '2,680',
+      likes: 890, cm: 205, saves: 260, today: true, img: 'seed-05-train.webp', pos: '50% 50%',
+      emo: ['서운', '그리움'], q: '놓친 기차는 어디로 가고 있었을까요?',
+      lines: ['플랫폼에 도착하니 기차가 막 떠나고 있었다.', '뛰지 않았다. 뛰면 더 서러울 것 같았다.', '전광판엔 내 이름이 목적지로 떠 있었다.'] }
+  ];
+
+  var ARCHIVE = [
+    { id: 'a-sf1', cat: 'SF·초현실', t: '내일의 나와 마주침', by: '@씨앗 11', when: '2일 전', views: '3.4만',
+      likes: 4210, cm: 640, saves: 1120, emo: ['벅참', '불안'], q: '내일의 나에게 뭘 물어야 할까요?',
+      lines: ['출근길에 나보다 하루 늦은 나를 만났다.', '그는 어제의 일을 전부 알고 있었다.', '내일 뭘 물어볼지 못 정한 채로 깼다.'],
+      scape: { c1: '#0a0a2e', c2: '#2b1d5e', c3: '#070714', orb: '#b9a6ff', ox: '72%', oy: '22%', ridge: 0, rot: 12 } },
+    { id: 'a-sf2', cat: 'SF·초현실', t: '몸이 두 개였다', by: '@씨앗 18', when: '4일 전', views: '1.8만',
+      likes: 2640, cm: 410, saves: 620, emo: ['불안', '서운'], q: '둘 중 어느 쪽이 진짜였을까요?',
+      lines: ['거울 앞에 내가 둘 서 있었다.', '하나는 웃고, 하나는 울고 있었다.', '나는 어느 쪽으로도 손을 흔들지 않았다.'],
+      scape: { c1: '#08131f', c2: '#1d4a5e', c3: '#04080e', orb: '#9fe6ff', ox: '26%', oy: '30%', ridge: 1, rot: 24 } },
+    { id: 'a-sf3', cat: 'SF·초현실', t: '시간이 거꾸로 흐르는 방', by: '@씨앗 21', when: '6일 전', views: '9,840',
+      likes: 1730, cm: 288, saves: 390, emo: ['그리움', '벅참'], q: '되돌리고 싶은 말이 있나요?',
+      lines: ['방에 들어서자 시계가 거꾸로 돌기 시작했다.', '식은 커피가 다시 김이 났다.', '나는 아직 하지 않은 말을 곱씹었다.'],
+      scape: { c1: '#1a0a1f', c2: '#4a1e4e', c3: '#0a0410', orb: '#ffb8d9', ox: '68%', oy: '26%', ridge: 2, rot: 8 } },
+
+    { id: 'a-l1', cat: '일상', t: '택배가 오지 않는 오후', by: '@씨앗 04', when: '1일 전', views: '1.2만',
+      likes: 1580, cm: 240, saves: 310, emo: ['불안'],
+      lines: ['문 앞에 벨이 울렸는데 열어 보면 아무도 없다.', '세 번 울리고, 네 번째엔 벨소리가 내 이름 같았다.', '결국 문을 열지 않고 하루를 보냈다.'],
+      scape: { c1: '#171018', c2: '#3a2a30', c3: '#0a070a', orb: '#f0d3a8', ox: '80%', oy: '34%', ridge: 1, rot: 0 } },
+    { id: 'a-l2', cat: '일상', t: '아버지의 신문', by: '@새벽의기록', when: '9일 전', views: '8,120',
+      likes: 920, cm: 134, saves: 180, human: true, img: 'dream-01-relatives.webp', pos: '50% 46%',
+      emo: ['그리움', '벅참'],
+      lines: ['아침인데 신문이 아직 오지 않았다.', '현관을 열어 보니 신문이 쌓여 있었다.', '맨 위장은 내가 태어난 날이었다.'] },
+
+    { id: 'a-p1', cat: '사람', t: '이름을 잊은 친구', by: '@씨앗 09', when: '2일 전', views: '2.6만',
+      likes: 3480, cm: 520, saves: 880, emo: ['서운', '그리움'],
+      lines: ['친구가 웃으며 다가왔는데 이름이 기억나지 않았다.', '그는 내 이름은 정확히 불렀다.', '나는 끝까지 ‘너’라고만 불렀다.'],
+      scape: { c1: '#150f24', c2: '#3a2a55', c3: '#080610', orb: '#d8c4ff', ox: '70%', oy: '24%', ridge: 0, rot: 18 } },
+    { id: 'a-p2', cat: '사람', t: '떠난 사람의 목소리', by: '@씨앗 12', when: '7일 전', views: '4.1만',
+      likes: 6120, cm: 940, saves: 1720, emo: ['그리움', '벅참'],
+      lines: ['빈방에서 전화벨이 울렸다.', '받으면 늘 같은 말이 들렸다. 밥은 먹었어?', '대답하기 전에 늘 끊겼다.'],
+      scape: { c1: '#101a22', c2: '#2a4a55', c3: '#050b0f', orb: '#bfe2e8', ox: '36%', oy: '28%', ridge: 2, rot: 30 } },
+
+    { id: 'a-c1', cat: '추격', t: '복도 끝의 발소리', by: '@씨앗 06', when: '3일 전', views: '3.8만',
+      likes: 4920, cm: 760, saves: 1040, emo: ['불안'],
+      lines: ['복도 끝에서 발소리가 따라왔다.', '뛰어도 간격은 늘 같았다.', '문을 잠그고 나서야 알았다. 발소리는 내 것이었다.'],
+      scape: { c1: '#1a0a0c', c2: '#4a1218', c3: '#0a0406', orb: '#ffb08a', ox: '50%', oy: '30%', ridge: 1, rot: 4 } },
+    { id: 'a-c2', cat: '추격', t: '누가 문을 두드린다', by: '@씨앗 14', when: '5일 전', views: '1.4만',
+      likes: 1860, cm: 310, saves: 420, emo: ['불안'],
+      lines: ['새벽 세 시에 문을 두드렸다.', '열어 주면 아무도 없고, 닫으면 다시 두드렸다.', '마지막엔 안에서 두드리고 있었다.'],
+      scape: { c1: '#101018', c2: '#33283c', c3: '#06050a', orb: '#c9b6f0', ox: '62%', oy: '40%', ridge: 2, rot: 20 } },
+
+    { id: 'a-w1', cat: '물·바다', t: '발목까지 온 바다', by: '@씨앗 08', when: '1일 전', views: '2.2만',
+      likes: 2980, cm: 430, saves: 610, emo: ['불안', '벅참'],
+      lines: ['거실 바닥에 바닷물이 차올랐다.', '발목까지 왔을 때도 나는 TV를 보고 있었다.', '무릎에 닿자 그제야 채널을 돌렸다.'],
+      scape: { c1: '#061423', c2: '#15505e', c3: '#040b12', orb: '#bfe8ff', ox: '76%', oy: '26%', ridge: 0, rot: 6 } },
+    { id: 'a-w2', cat: '물·바다', t: '수영장의 바닥', by: '@씨앗 16', when: '8일 전', views: '7,240',
+      likes: 1120, cm: 196, saves: 240, emo: ['불안'],
+      lines: ['수영장 바닥에 서서 위를 올려다봤다.', '사람들이 수면 위에서 나를 내려다봤다.', '숨이 급하지 않아서 더 무서웠다.'],
+      scape: { c1: '#071a24', c2: '#1c5a66', c3: '#040d12', orb: '#a9f0ff', ox: '30%', oy: '30%', ridge: 1, rot: 34 } },
+
+    { id: 'a-s1', cat: '이상한 공간', t: '계속 이어지는 문', by: '@씨앗 10', when: '2일 전', views: '1.9만',
+      likes: 2410, cm: 356, saves: 520, emo: ['불안'],
+      lines: ['문을 열면 또 문이었다.', '열한 번째쯤엔 문 손잡이가 손바닥만 해졌다.', '마지막 문 앞에서 노크를 했다.'],
+      scape: { c1: '#12101c', c2: '#3a2a3a', c3: '#06050a', orb: '#e0c8a8', ox: '52%', oy: '32%', ridge: 2, rot: 14 } },
+    { id: 'a-s2', cat: '이상한 공간', t: '13층 엘리베이터', by: '@씨앗 17', when: '6일 전', views: '5.6만',
+      likes: 7240, cm: 1180, saves: 2240, emo: ['벅참', '불안'],
+      lines: ['우리 건물은 12층까지인데 13층 버튼이 있었다.', '눌렀더니 문이 열리고 우리 집이 나왔다.', '현관 비밀번호는 내가 태어난 날이었다.'],
+      scape: { c1: '#0a1220', c2: '#2a3a50', c3: '#04070c', orb: '#cfe0f0', ox: '72%', oy: '24%', ridge: 0, rot: 26 } },
+
+    { id: 'a-ls1', cat: '상실', t: '지갑을 잃어버린 밤', by: '@씨앗 13', when: '3일 전', views: '9,480',
+      likes: 1240, cm: 210, saves: 280, emo: ['서운'],
+      lines: ['주머니를 뒤질 때마다 지갑이 없었다.', '집에 돌아오니 현관에 놓여 있었다.', '안에는 아무것도 없었고, 사진 한 장만 남아 있었다.'],
+      scape: { c1: '#101319', c2: '#2c3446', c3: '#06070b', orb: '#cfd8e8', ox: '28%', oy: '28%', ridge: 1, rot: 10 } },
+    { id: 'a-ls2', cat: '상실', t: '끊긴 전화', by: '@씨앗 19', when: '10일 전', views: '3.2만',
+      likes: 4410, cm: 680, saves: 1340, emo: ['그리움', '서운'],
+      lines: ['전화를 걸면 늘 세 번 울리고 끊겼다.', '다섯 번째에 상대가 먼저 받았다.', '아무 말도 없이 숨소리만 들렸다.'],
+      scape: { c1: '#141018', c2: '#3c2a3a', c3: '#08050a', orb: '#e8c8d8', ox: '66%', oy: '30%', ridge: 0, rot: 22 } },
+
+    { id: 'a-a1', cat: '반려동물·아이', t: '고양이가 말을 걸었다', by: '@씨앗 15', when: '1일 전', views: '6.1만',
+      likes: 8940, cm: 1520, saves: 2910, emo: ['편안', '벅참'],
+      lines: ['고양이가 식탁 위에 앉아 나를 불렀다.', '이름을 부르는 목소리가 나와 똑같았다.', '나는 사료를 더 담아 주고 화제를 돌렸다.'],
+      scape: { c1: '#1c1410', c2: '#4a3222', c3: '#0b0705', orb: '#ffd9a0', ox: '74%', oy: '26%', ridge: 2, rot: 16 } },
+    { id: 'a-a2', cat: '반려동물·아이', t: '아이가 사라진 낮', by: '@씨앗 20', when: '9일 전', views: '1.1만',
+      likes: 1480, cm: 240, saves: 300, emo: ['불안'],
+      lines: ['아이가 낮잠을 자는 사이 사라졌다.', '집 안 어디에도 없었지만 현관문은 잠겨 있었다.', '창밖엔 아이가 마당에 서서 나를 보고 있었다.'],
+      scape: { c1: '#0f1420', c2: '#2f3a4e', c3: '#05070c', orb: '#d8e2f0', ox: '22%', oy: '32%', ridge: 1, rot: 28 } }
+  ];
+
+  function byId(id) {
+    var i;
+    for (i = 0; i < S.mine.length; i++) if (S.mine[i].id === id) return S.mine[i];
+    for (i = 0; i < TODAY.length; i++) if (TODAY[i].id === id) return TODAY[i];
+    for (i = 0; i < ARCHIVE.length; i++) if (ARCHIVE[i].id === id) return ARCHIVE[i];
+    return null;
+  }
+  function userComments(id) { return S.comments[id] || []; }
+  function nLikes(d) { return (d.likes || 0) + (S.likes[d.id] ? 1 : 0); }
+  function nSaves(d) { return (d.saves || 0) + (S.saves[d.id] ? 1 : 0); }
+  function nCm(d) { return (d.cm || 0) + userComments(d.id).length; }
+  function srcLabel(d) { return d.human ? '직접 올린 꿈' : 'AI가 지어낸 꿈'; }
+
+  /* ================= toast ================= */
+  var tId;
+  function toast(msg) {
+    var t = $('#toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(tId);
+    tId = setTimeout(function () { t.classList.remove('show'); }, 2400);
+  }
+
+  /* ================= router ================= */
+  var views = { feed: '#v-feed', category: '#v-category', record: '#v-record', create: '#v-create', comments: '#v-comments', dream: '#v-dream', channel: '#v-channel' };
+  var cur = 'feed';
+  function tabFor(name) {
+    if (name === 'feed' || name === 'category' || name === 'dream') return 'feed';
+    if (name === 'channel') return 'channel';
+    return null;
+  }
+  function go(name) {
+    if (!views[name] || name === cur) return;
+    var from = $(views[cur]), to = $(views[name]);
+    if (from) from.classList.remove('active');
+    to.classList.add('active');
+    var tb = tabFor(name);
+    $$('.view .tab').forEach(function (t) { t.classList.toggle('on', t.dataset.go === tb); });
+    if (name === 'create') enterCreate();
+    if (name === 'record') renderStep();
+    if (name === 'channel') buildChannel();
+    if (name === 'feed') { updateChrome(); }
+    if (name === 'category') {
+      var active = $('#catrow2 .cchip.on');
+      if (active) active.scrollIntoView({ inline: 'center', block: 'nearest' });
+    }
+    cur = name;
+  }
+
+  /* ================= media & card ================= */
+  function mediaHTML(d) {
+    if (d.img) {
+      return '<div class="shot" style="background-image:url(assets/' + d.img + ');background-position:' + (d.pos || '50% 50%') + '"></div>';
+    }
+    return scapeHTML(d.scape || makeScape(d.cat, d.id, 0));
+  }
+
+  function cardHTML(d) {
+    var liked = !!S.likes[d.id], saved = !!S.saves[d.id];
+    var saveN = nSaves(d) ? fmt(nSaves(d)) : '저장';
+    return '<article class="card" data-dream="' + d.id + '">' +
+      '<div class="media">' + mediaHTML(d) +
+      '<div class="bloom"></div><div class="scrim"></div><div class="vig"></div>' +
+      '<div class="rail">' +
+      '<button class="act' + (liked ? ' liked' : '') + '" data-act="like" aria-label="좋아요"><span class="act-ic"><svg class="ic"><use href="#i-heart"/></svg></span><span class="n" data-like-n>' + fmt(nLikes(d)) + '</span></button>' +
+      '<button class="act" data-act="comments" aria-label="해석"><span class="act-ic"><svg class="ic"><use href="#i-comment"/></svg></span><span class="n" data-cm-n>' + fmt(nCm(d)) + '</span></button>' +
+      '<button class="act' + (saved ? ' saved' : '') + '" data-act="save" aria-label="저장"><span class="act-ic"><svg class="ic"><use href="#i-bookmark"/></svg></span><span class="n" data-save-n>' + saveN + '</span></button>' +
+      '<button class="act" data-act="share" aria-label="공유"><span class="act-ic"><svg class="ic"><use href="#i-share"/></svg></span><span class="n">공유</span></button>' +
+      '</div></div>' +
+      '<div class="body">' +
+      '<div class="tags"><span class="cat">' + esc(d.cat) + '</span>' +
+      (d.sub ? '<span class="cat sub">+ ' + esc(d.sub) + '</span>' : '') +
+      (d.emo || []).map(function (e) { return '<span class="emo">' + esc(e) + '</span>'; }).join('') +
+      '<span class="src ' + (d.human ? 'human' : 'ai') + '">' + srcLabel(d) + '</span></div>' +
+      '<div class="kicker"><b>' + esc(d.by) + '</b><i></i>' + esc(d.when) + '<i></i>조회 ' + esc(d.views || '0') + '</div>' +
+      '<h2 class="title">' + esc(d.t) + '</h2>' +
+      '<p class="story">' + (d.lines || []).map(function (l) { return '<span>' + esc(l) + '</span>'; }).join('') + '</p>' +
+      '<button class="ask" data-act="comments">' + esc(d.q || '이 꿈, 무슨 뜻일까요?') +
+      '<em>해석 ' + fmt(nCm(d)) + '<svg class="ic"><use href="#i-arrow"/></svg></em></button>' +
+      '</div></article>';
+  }
+
+  function adHTML() {
+    return '<article class="card ad" data-dream="ad">' +
+      '<div class="media admedia"><div class="adsky">' +
+      '<svg viewBox="0 0 390 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<defs><radialGradient id="adOrb"><stop offset="0" stop-color="#e6d7ff" stop-opacity=".95"/>' +
+      '<stop offset=".38" stop-color="#a98fe0" stop-opacity=".42"/><stop offset="1" stop-color="#6f5bb8" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="adWave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9b6f0" stop-opacity=".55"/>' +
+      '<stop offset="1" stop-color="#6a55a8" stop-opacity=".05"/></linearGradient></defs>' +
+      '<rect width="390" height="400" fill="#0b0819"/><circle cx="286" cy="172" r="150" fill="url(#adOrb)"/>' +
+      '<circle cx="286" cy="172" r="29" fill="#f4eeff" opacity=".2"/>' +
+      '<g opacity=".5" fill="#c9b6f0"><circle cx="86" cy="78" r="1.4"/><circle cx="120" cy="46" r="1"/>' +
+      '<circle cx="330" cy="52" r="1.2"/><circle cx="60" cy="150" r="1"/><circle cx="352" cy="176" r="1.4"/>' +
+      '<circle cx="206" cy="32" r="1"/></g>' +
+      '<path d="M0 300 Q 70 268 140 292 T 280 286 T 390 300 V400 H0 Z" fill="url(#adWave)"/></svg>' +
+      '</div><div class="bloom"></div><div class="scrim"></div></div>' +
+      '<div class="body adbody">' +
+      '<div class="adrowtop"><span class="adlabel">광고</span><button class="adx" data-ad="hide">관심 없음</button></div>' +
+      '<div class="brandrow"><span class="appicon"><svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M15.6 3.4a8.2 8.2 0 1 0 5 11.4 6.6 6.6 0 0 1-5-11.4z" fill="#120E24"/>' +
+      '<path d="M7 17.4c1.2-1.6 2.6-1.6 3.8 0s2.6 1.6 3.8 0" fill="none" stroke="#120E24" stroke-width="1.3" stroke-linecap="round"/></svg></span>' +
+      '<div class="bname"><b>슬립톤</b><span>수면 · 명상 오디오</span></div></div>' +
+      '<h2 class="adtitle">잠들기 전 15분,<br>생각을 끄는 소리</h2>' +
+      '<p class="adsub">꿈결에서 이 꿈을 본 사람들이 함께 듣고 있어요 · 무료 7일</p>' +
+      '<div class="adpreview"><span class="pbtn"><svg class="ic"><use href="#i-play"/></svg></span>' +
+      '<div class="ptx"><b>빗소리와 낮은 파도</b><span>수면 · 15분</span></div>' +
+      '<span class="eq"><i style="height:6px"></i><i style="height:12px"></i><i style="height:8px"></i><i style="height:15px"></i><i style="height:9px"></i><i style="height:5px"></i></span></div>' +
+      '<div class="adproof"><span class="avs"><i></i><i></i><i></i></span>이 꿈을 본 1,204명이 함께 듣고 있어요</div>' +
+      '<button class="adcta" data-ad="cta"><svg class="ic"><use href="#i-play"/></svg>무료로 들어보기</button>' +
+      '<div class="adfoot"><span>광고 · 슬립톤</span><span data-ad="report">신고</span></div>' +
+      '</div></article>';
+  }
+
+  function endHTML(list) {
+    var humans = list.filter(function (d) { return d.human; }).length;
+    var seeds = list.length - humans;
+    return '<article class="card endcard" data-end="1"><div class="endwrap">' +
+      '<svg class="endmoon" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="emG">' +
+      '<stop offset="0" stop-color="#f2e7ff" stop-opacity=".9"/><stop offset=".6" stop-color="#c9b6f0" stop-opacity=".18"/>' +
+      '<stop offset="1" stop-color="#c9b6f0" stop-opacity="0"/></radialGradient></defs>' +
+      '<circle cx="32" cy="32" r="31" fill="url(#emG)"/>' +
+      '<path d="M40.5 12.5A22 22 0 1 0 51 39.5 17.6 17.6 0 0 1 40.5 12.5z" fill="#F1E5D2" opacity=".9"/>' +
+      '<circle cx="52" cy="15" r="1.4" fill="#E7CFA1" opacity=".85"/><circle cx="12" cy="22" r="1" fill="#E7CFA1" opacity=".6"/>' +
+      '<circle cx="57" cy="44" r="1" fill="#E7CFA1" opacity=".5"/></svg>' +
+      '<p class="endkicker">오늘의 꿈 · ' + list.length + ' / ' + list.length + '</p>' +
+      '<h2>오늘의 꿈 ' + (list.length === 5 ? '다섯 개' : list.length + '개') + '를<br>다 봤어요</h2>' +
+      '<p class="endsubfont">내일 밤 0시, 새 다섯 개가 도착해요.<br>오늘 남긴 해석과 저장은 그대로 쌓입니다.</p>' +
+      '<div class="endsrc"><b>사람의 꿈 ' + humans + '</b><i></i><b>AI 씨앗 ' + seeds + '</b><i></i>기록하면 내 꿈도 올라가요</div>' +
+      '<button class="btn primary" data-go="record"><svg class="ic"><use href="#i-sparkle"/></svg>내 꿈 기록하기</button>' +
+      '<button class="btn ghost" data-saved="1">저장한 꿈 보기</button>' +
+      '<p class="endnote">당신의 꿈 한 개가 내일의 씨앗이 돼요</p>' +
+      '</div></article>';
+  }
+
+  /* ================= feed ================= */
+  var feed = $('#feed');
+
+  function todayList() {
+    return S.mine.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).concat(TODAY);
+  }
+
+  function buildFeed(keepScroll) {
+    var list = todayList();
+    var html = '';
+    list.forEach(function (d, i) {
+      html += cardHTML(d);
+      if (i === 2 && !S.adHidden) html += adHTML();
+    });
+    html += endHTML(list);
+    feed.innerHTML = html;
+    if (!keepScroll) feed.scrollTop = 0;
+    updateChrome();
+  }
+
+  function cardIndexIn(el) {
+    var cards = $$('#feed .card');
+    var i = cards.indexOf(el);
+    return i < 0 ? 0 : i;
+  }
+
+  function updateChrome() {
+    var list = todayList();
+    var n = Math.min(list.length, 9);
+    var dots = '';
+    for (var i = 0; i < n; i++) dots += '<i' + (i === 0 ? ' class="on"' : '') + '></i>';
+    var td = $('#tdots');
+    if (td) td.innerHTML = dots;
+    var lab = $('#todayLabel');
+    if (lab) lab.textContent = '오늘의 꿈 ' + list.length + '개';
+  }
+
+  feed.addEventListener('scroll', function () {
+    var cards = $$('#feed .card');
+    if (!cards.length) return;
+    var h = feed.clientHeight || 1;
+    var i = Math.round(feed.scrollTop / h);
+    var isEnd = cards[i] && cards[i].dataset.end;
+    var hint = $('#nextHint');
+    if (hint) hint.style.opacity = isEnd ? '0' : '1';
+    var seen = 0;
+    for (var k = 0; k <= i && k < cards.length; k++) {
+      if (cards[k].dataset.dream && cards[k].dataset.dream !== 'ad') seen++;
+    }
+    $$('#tdots i').forEach(function (el, n) { el.classList.toggle('on', n < seen); });
+  }, { passive: true });
+
+  $('#nextDream').addEventListener('click', function () {
+    var cards = $$('#feed .card');
+    var i = Math.round(feed.scrollTop / (feed.clientHeight || 1));
+    if (i < cards.length - 1) feed.scrollTo({ top: (i + 1) * feed.clientHeight, behavior: 'smooth' });
+  });
+
+  /* ================= chip rows ================= */
+  function chipsHTML(active) {
+    return CATS.map(function (c) {
+      return '<button class="cchip' + (c === active ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>';
+    }).join('');
+  }
+  $('#catrow').innerHTML = chipsHTML('전체');
+
+  /* ================= interactions ================= */
+  document.addEventListener('click', function (e) {
+    var g = e.target.closest('[data-go]');
+    if (g) { go(g.dataset.go); return; }
+
+    var sv = e.target.closest('[data-saved]');
+    if (sv) { go('channel'); setChannelTab('saved'); return; }
+
+    var c = e.target.closest('.cchip');
+    if (c) {
+      var cat = c.dataset.cat;
+      if (cat === '전체') { if (cur !== 'feed') go('feed'); return; }
+      openCategory(cat);
+      return;
+    }
+
+    var ad = e.target.closest('[data-ad]');
+    if (ad) {
+      e.preventDefault();
+      if (ad.dataset.ad === 'hide') {
+        var idx = Math.round(feed.scrollTop / (feed.clientHeight || 1));
+        S.adHidden = true; save(); buildFeed(true);
+        feed.scrollTop = idx * feed.clientHeight;
+        toast('이 광고를 숨겼어요 · 피드에서 사라집니다');
+      } else if (ad.dataset.ad === 'cta') {
+        toast('광고 지면 · 슬립톤은 준비 중이에요');
+      } else {
+        toast('신고가 접수됐어요');
+      }
+      return;
+    }
+
+    var btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    var card = btn.closest('.card');
+    var id = card && card.dataset.dream;
+    var d = id && byId(id);
+    if (!d) return;
+    var act = btn.dataset.act;
+    if (act === 'like') {
+      if (S.likes[id]) delete S.likes[id]; else S.likes[id] = 1;
+      save(); paintCounts(id);
+    } else if (act === 'save') {
+      if (S.saves[id]) delete S.saves[id]; else S.saves[id] = 1;
+      save(); paintCounts(id);
+      toast(S.saves[id] ? '저장했어요 · 내 채널의 저장한 꿈에서 볼 수 있어요' : '저장을 취소했어요');
+    } else if (act === 'share') {
+      var url = location.origin + location.pathname + '#dream=' + id;
+      if (navigator.share) { navigator.share({ title: d.t, text: d.t, url: url }).catch(function () {}); }
+      else if (navigator.clipboard) { navigator.clipboard.writeText(url).then(function () { toast('링크를 복사했어요'); }, function () { toast('링크를 복사하지 못했어요'); }); }
+      else toast('공유 링크 · ' + url);
+    } else if (act === 'comments') {
+      openComments(id);
+    }
+  });
+
+  function paintCounts(id) {
+    var d = byId(id); if (!d) return;
+    $$('.card[data-dream="' + id + '"]').forEach(function (card) {
+      var lb = card.querySelector('[data-act="like"]');
+      if (lb) {
+        lb.classList.toggle('liked', !!S.likes[id]);
+        var n = lb.querySelector('[data-like-n]');
+        if (n) n.textContent = fmt(nLikes(d));
+      }
+      var sb = card.querySelector('[data-act="save"]');
+      if (sb) {
+        sb.classList.toggle('saved', !!S.saves[id]);
+        var sn = sb.querySelector('[data-save-n]');
+        if (sn) sn.textContent = nSaves(d) ? fmt(nSaves(d)) : '저장';
+      }
+      var cb = card.querySelector('[data-cm-n]');
+      if (cb) cb.textContent = fmt(nCm(d));
+      var ask = card.querySelector('.ask em');
+      if (ask && !ask.dataset.keep) ask.innerHTML = '해석 ' + fmt(nCm(d)) + '<svg class="ic"><use href="#i-arrow"/></svg>';
+    });
+  }
+
+  /* ================= category ================= */
+  function openCategory(cat) {
+    var list = S.mine.filter(function (d) { return d.cat === cat || d.sub === cat; })
+      .sort(function (a, b) { return b.createdAt - a.createdAt; })
+      .concat(TODAY.filter(function (d) { return d.cat === cat || d.sub === cat; }))
+      .concat(ARCHIVE.filter(function (d) { return d.cat === cat || d.sub === cat; }));
+    $('#catTitle').textContent = cat;
+    $('#catSub').textContent = list.length + '개의 꿈 · 새로 올라온 순';
+    $('#catrow2').innerHTML = chipsHTML(cat);
+    var cf = $('#catfeed'), em = $('#catempty');
+    cf.innerHTML = list.map(cardHTML).join('');
+    cf.classList.toggle('hidden', list.length === 0);
+    em.classList.toggle('hidden', list.length > 0);
+    cf.scrollTop = 0;
+    go('category');
+  }
+
+  /* ================= comments ================= */
+  var THREADS = {
+    d1: {
+      host: '@새벽의기록',
+      list: [
+        { n: '밤톨이', a: 'a1', when: '2시간 전', likes: '1.8천', t: '아기가 말을 하는 꿈은 대개 ‘내가 아직 다 알아듣지 못한 존재’가 생겼다는 뜻이에요. 이름을 부른 건 그 존재가 나를 이미 알고 있다는 쪽이고요.', r: [
+          { n: '새벽의기록', a: 'a4', when: '1시간 전', likes: '214', t: '못 들은 척했다는 게 계속 걸려요. 들었으면 뭔가 달라졌을 것 같아서요.', host: true }
+        ] },
+        { n: '꿈수집가', a: 'a2', when: '4시간 전', likes: '842', t: '저는 반대로 읽었어요. 아기가 한 말이 중요한 게 아니라, 다들 웃는데 혼자만 못 들은 척한 장면이 핵심이에요. 그 방에서 유일하게 혼자인 사람이 나였으니까요.' },
+        { n: '라일락', a: 'a5', when: '7시간 전', likes: '630', t: '저도 비슷한 꿈을 꿨는데 그때 아기는 웃기만 했어요. 이상하게 무섭지 않고 서운했어요. 그날 아침에 엄마한테 전화했어요.' },
+        { n: '무명', a: 'a3', when: '9시간 전', likes: '401', t: '거실이 이렇게 밝은 꿈은 처음 봐요. 무섭지 않은 게 오히려 무섭네요.' }
+      ]
+    },
+    d2: {
+      list: [
+        { n: '벽지의틈', a: 'a2', when: '1시간 전', likes: '1,240', t: '집 안에 없는 방이 나오는 건 보통 ‘아직 들여다보지 않은 나’예요. 한 겹 더 들어가니 내가 없었다는 게 이 꿈의 답인 것 같아요.' },
+        { n: '느린발', a: 'a3', when: '4시간 전', likes: '610', t: '문을 열었는데 또 우리 집이 나오는 구조, 저는 같은 문제를 다른 각도에서 다시 만나는 중이라고 읽어요.' },
+        { n: '무명', a: 'a5', when: '8시간 전', likes: '322', t: '한 겹 더 들어가니 내가 없더라는 문장에서 멈췄어요. 너무 정확해서.' }
+      ]
+    },
+    d3: {
+      list: [
+        { n: '물안개', a: 'a3', when: '2시간 전', likes: '980', t: '물은 감정, 엘리베이터는 내려가고 싶은 마음이에요. 버튼이 잠겨 있었다는 건 그 마음을 아직 누를 수 없다는 뜻이고요.' },
+        { n: '밤의수집가', a: 'a2', when: '6시간 전', likes: '455', t: '문이 열리자 바다가 나왔다니, 예상과 전혀 다른 곳으로 가고 있다는 신호로 읽혔어요.' },
+        { n: '회색노트', a: 'a1', when: '어제', likes: '210', t: '저는 이 꿈을 꾸고 아침에 엘리베이터 대신 계단으로 내려갔어요. 별 이유는 없었어요.' }
+      ]
+    },
+    d4: {
+      list: [
+        { n: '치과의밤', a: 'a2', when: '1시간 전', likes: '420', t: '이가 빠지는 꿈은 대개 말하고 싶은 걸 삼키는 장면이에요. 아프지 않았다는 게 오히려 오래 남네요.' },
+        { n: '느린식사', a: 'a3', when: '3시간 전', likes: '208', t: '따뜻했다는 디테일이 무섭고 슬퍼요. 뭔가를 아직 놓지 못했다는 뜻 같아요.' },
+        { n: '무명', a: 'a5', when: '5시간 전', likes: '96', t: '거울 속의 내가 아무 일 없다는 얼굴이었다는 마지막 줄에서 소름 돋았어요.' }
+      ]
+    },
+    d5: {
+      list: [
+        { n: '막차칸', a: 'a1', when: '2시간 전', likes: '310', t: '뛰지 않은 건 포기가 아니라, 그 기차에 타면 안 된다는 걸 이미 알고 있었던 거예요.' },
+        { n: '선로위', a: 'a3', when: '4시간 전', likes: '155', t: '전광판에 내 이름이 목적지로 떠 있었다는 게 이 꿈의 반전이네요. 놓친 게 아니라 원래 내 자리가 아니었던 거죠.' },
+        { n: '무명', a: 'a4', when: '7시간 전', likes: '88', t: '저도 딱 이런 꿈을 꿨는데, 그날 밤에 오래된 친구한테 연락이 왔어요.' }
+      ]
+    }
+  };
+  var GENERIC = [
+    { n: '꿈수집가', a: 'a2', when: '1시간 전', likes: '420', t: '이 꿈에서 제일 오래 남는 건 마지막 장면이에요. 깨기 직전에 본 게 진짜 하고 싶은 말이더라고요.' },
+    { n: '느린발', a: 'a3', when: '4시간 전', likes: '218', t: '저는 반대로 읽었어요. 무서운 장면인데 이상하게 편안했거든요. 그게 이 꿈의 핵심 같아요.' },
+    { n: '무명', a: 'a5', when: '8시간 전', likes: '96', t: '비슷한 꿈을 꾸고 다음 날 아무 일 없이 출근했어요. 그때 그냥 넘긴 게 계속 마음에 남네요.' }
+  ];
+
+  var cDream = null, cSort = 'like', cFrom = 'feed';
+
+  function ago(at) {
+    var m = Math.floor((Date.now() - at) / 60000);
+    if (m < 1) return '방금';
+    if (m < 60) return m + '분 전';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + '시간 전';
+    return Math.floor(h / 24) + '일 전';
+  }
+
+  function threadOf(id) {
+    var d = byId(id);
+    var t = THREADS[id] || { list: GENERIC.map(function (g) { return Object.assign({}, g); }) };
+    return t;
+  }
+
+  function renderComments() {
+    var d = byId(cDream);
+    if (!d) return;
+    var th = threadOf(cDream);
+    var mine = userComments(cDream);
+
+    $('#cmTitle').textContent = '해석 ' + fmt(nCm(d));
+    $('#cmDream').textContent = d.t;
+    $('#cmMeta').textContent = srcLabel(d) + ' · ' + d.views + '명이 봤어요 · 평균 2분 30초 머묾';
+    var thumb = $('#cmThumb');
+    thumb.className = 'th';
+    thumb.style.backgroundImage = '';
+    thumb.innerHTML = '';
+    if (d.img) {
+      thumb.style.backgroundImage = 'url(assets/' + d.img + ')';
+      thumb.style.backgroundSize = 'cover';
+      thumb.style.backgroundPosition = '50% 52%';
+    } else {
+      thumb.innerHTML = scapeHTML(d.scape || makeScape(d.cat, d.id, 0));
+    }
+    $('#cmLive').textContent = '해석 ' + fmt(nCm(d)) + '개';
+
+    var list = th.list.slice();
+    if (cSort === 'new') list = list.slice().reverse();
+    if (cSort === 'mine') list = list.filter(function (c) { return c.host; });
+
+    var html = '';
+    mine.slice().reverse().forEach(function (c) {
+      html += '<div class="cm" data-cid="' + c.id + '"><div class="av a1"></div><div class="main">' +
+        '<div class="nm">나<span class="host">내 해석</span><span class="when">' + ago(c.at) + '</span></div>' +
+        '<p class="txt">' + esc(c.t) + '</p>' +
+        '<div class="cfoot"><button data-clike="' + c.id + '"' + (c.liked ? ' class="on"' : '') + '><svg class="ic"><use href="#i-heart"/></svg>' + (c.likes || '0') + '</button>' +
+        '<button data-crem="' + c.id + '">답글 달기</button>' +
+        '<button data-cdel="' + c.id + '">지우기</button></div></div></div>';
+    });
+
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      html += '<div class="cm"><div class="av ' + c.a + '"></div><div class="main">' +
+        '<div class="nm">' + esc(c.n) + (c.host ? '<span class="host">작성자</span>' : '') + '<span class="when">' + esc(c.when) + '</span></div>' +
+        '<p class="txt">' + esc(c.t) + '</p>' +
+        '<div class="cfoot"><button data-sl="1"><svg class="ic"><use href="#i-heart"/></svg>' + esc(c.likes) + '</button><button data-crem="s">답글 달기</button></div></div></div>';
+      if (c.r) {
+        for (var j = 0; j < c.r.length; j++) {
+          var r = c.r[j];
+          html += '<div class="cm reply"><div class="av ' + r.a + '"></div><div class="main">' +
+            '<div class="nm">' + esc(r.n) + (r.host ? '<span class="host">작성자</span>' : '') + '<span class="when">' + esc(r.when) + '</span></div>' +
+            '<p class="txt">' + esc(r.t) + '</p>' +
+            '<div class="cfoot"><button data-sl="1"><svg class="ic"><use href="#i-heart"/></svg>' + esc(r.likes) + '</button></div></div></div>';
+        }
+      }
+    }
+    if (mine.length === 0 && list.length === 0) {
+      html = '<div class="empty"><span class="ei"><svg class="ic"><use href="#i-comment"/></svg></span><b>아직 해석이 없어요</b><p>이 꿈을 어떻게 읽었는지<br>첫 해석을 남겨 보세요.</p></div>';
+    }
+    $('#clist').innerHTML = html;
+    $('#clist').scrollTop = 0;
+  }
+
+  function openComments(id) {
+    if (!byId(id)) return;
+    cDream = id;
+    cFrom = cur;
+    cSort = 'like';
+    $$('#ctabs .ctab').forEach(function (b) { b.classList.toggle('on', b.dataset.sort === 'like'); });
+    var inp = $('#cmInput');
+    if (inp) inp.value = '';
+    renderComments();
+    go('comments');
+  }
+
+  $('#ctabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-sort]'); if (!b) return;
+    $$('#ctabs .ctab').forEach(function (x) { x.classList.toggle('on', x === b); });
+    cSort = b.dataset.sort;
+    renderComments();
+  });
+
+  $('#clist').addEventListener('click', function (e) {
+    var sl = e.target.closest('[data-sl]');
+    if (sl) { sl.classList.toggle('on'); return; }
+    var cl = e.target.closest('[data-clike]');
+    if (cl) {
+      var list = userComments(cDream);
+      var c = list.filter(function (x) { return x.id === cl.dataset.clike; })[0];
+      if (c) { c.liked = !c.liked; c.likes = (c.likes || 0) + (c.liked ? 1 : -1); save(); renderComments(); }
+      return;
+    }
+    var cd = e.target.closest('[data-cdel]');
+    if (cd) {
+      S.comments[cDream] = userComments(cDream).filter(function (x) { return x.id !== cd.dataset.cdel; });
+      save(); renderComments(); paintCounts(cDream); toast('해석을 지웠어요');
+      return;
+    }
+    var rm = e.target.closest('[data-crem]');
+    if (rm) { toast('답글은 다음 업데이트에서 열려요'); }
+  });
+
+  function sendComment() {
+    var inp = $('#cmInput');
+    if (!inp || !cDream) return;
+    var t = (inp.value || '').trim();
+    if (!t) { toast('해석을 한 줄 적어 주세요'); inp.focus(); return; }
+    var list = userComments(cDream);
+    list.push({ id: 'c' + Date.now().toString(36), t: t, at: Date.now(), likes: 0, liked: false });
+    S.comments[cDream] = list;
+    save();
+    inp.value = '';
+    cSort = 'new';
+    $$('#ctabs .ctab').forEach(function (b) { b.classList.toggle('on', b.dataset.sort === 'new'); });
+    renderComments();
+    paintCounts(cDream);
+    toast('해석을 남겼어요');
+  }
+  $('#sendBtn').addEventListener('click', sendComment);
+  $('#cmInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); sendComment(); }
+  });
+  $('#cmBack').addEventListener('click', function () { go(cFrom === 'comments' ? 'feed' : cFrom); });
+  $('#cmMore').addEventListener('click', function () { toast('해석 정렬과 알림은 준비 중이에요'); });
+
+  /* ================= record ================= */
+  var QS = [
+    { no: '01', label: '장소', q: '어디였나요?', hint: '장소와 시간대까지 떠올려 보세요.',
+      ph: '예: 우리 집 거실, 늦은 저녁', chips: ['집 거실', '낯선 바다', '학교 복도', '지하철 안'] },
+    { no: '02', label: '사람', q: '누가 있었나요?', hint: '관계만 적어 주세요. 이름은 쓰지 않아도 괜찮아요.',
+      ph: '예: 친척 네 명', chips: ['가족', '친구', '낯선 사람', '혼자'] },
+    { no: '03', label: '사물', q: '가장 기억에 남는 사물은?', hint: '하나만 골라 주세요. 색이나 놓인 자리도 좋아요.',
+      ph: '예: 혼자 빛나는 아기 침대', chips: ['아기 침대', '선물 상자', '휴대폰', '거울'] },
+    { no: '04', label: '기분', q: '그때 기분은?', hint: '한 단어면 충분해요. 두 개까지 고를 수 있어요.',
+      ph: '직접 적어도 좋아요', chips: ['편안', '불안', '서운', '벅참'], multi: true },
+    { no: '05', label: '마지막 장면', q: '깨어나기 직전, 마지막 장면은?', hint: '눈을 뜨기 바로 전에 본 것을 적어 주세요.',
+      ph: '예: 아기가 내 이름을 부르던 순간', chips: ['문이 닫히는 순간', '누가 나를 부르는 순간', '혼자 남겨진 순간'], area: true }
+  ];
+
+  var answers = { 1: '', 2: '', 3: '', 4: [], 5: '' };
+  var step = 0, cats = [], emos = [];
+
+  function suggest() {
+    var s = [answers[1], answers[2], answers[3], answers[5], Array.isArray(answers[4]) ? answers[4].join(' ') : answers[4]].join(' ');
+    if (/아기|아이|고양이|강아지|반려|침대/.test(s)) return { cat: '반려동물·아이', emo: ['편안', '벅참'] };
+    if (/물|바다|수영|비가|홍수|엘리베이터/.test(s)) return { cat: '물·바다', emo: ['불안', '벅참'] };
+    if (/방|문|복도|미로|계단/.test(s)) return { cat: '이상한 공간', emo: ['불안', '서운'] };
+    if (/쫓|도망|뛰|추격|발소리/.test(s)) return { cat: '추격', emo: ['불안'] };
+    if (/잃|빠|놓치|사라|끊/.test(s)) return { cat: '상실', emo: ['서운', '그리움'] };
+    if (/하늘|우주|시간|변신|미래|거울/.test(s)) return { cat: 'SF·초현실', emo: ['벅참'] };
+    if (/친구|엄마|아빠|사람|누군가|가족/.test(s)) return { cat: '사람', emo: ['그리움'] };
+    return { cat: '일상', emo: ['편안'] };
+  }
+
+  function renderStep() {
+    var q = QS[step];
+    var isTag = step === 5;
+    $$('#bars i').forEach(function (el, i) { el.classList.toggle('on', i < step); el.classList.toggle('cur', i === step); });
+    $('#tagstep').classList.toggle('hidden', !isTag);
+    $('#recwrap').classList.toggle('center', !isTag);
+    $('#field').classList.toggle('hidden', isTag);
+    $('#chips').classList.toggle('hidden', isTag);
+
+    if (isTag) {
+      $('#stepmeta').textContent = '5문항 완료 · 정리';
+      $('#qno').textContent = '06';
+      $('#q').textContent = '이 꿈은 어떤 꿈인가요?';
+      $('#qhint').textContent = 'AI가 이렇게 읽었어요. 다르면 고쳐 주세요.';
+      renderTagStep();
+      $('#recNext').innerHTML = '<svg class="ic"><use href="#i-sparkle"/></svg>이미지 만들기';
+      $('#recNote').textContent = '카테고리와 감정은 올린 뒤에도 바꿀 수 있어요';
+      return;
+    }
+
+    $('#stepmeta').textContent = '질문 ' + q.no + ' / 05 · ' + q.label;
+    $('#qno').textContent = q.no;
+    $('#q').textContent = q.q;
+    $('#qhint').textContent = q.hint;
+
+    var val = answers[step + 1];
+    var field = $('#field');
+    if (q.multi) {
+      field.innerHTML = '<input id="inp" autocomplete="off" placeholder="' + q.ph + '" value="' + esc(Array.isArray(val) ? '' : val) + '">';
+    } else if (q.area) {
+      field.innerHTML = '<textarea id="inp" placeholder="' + q.ph + '">' + esc(val || '') + '</textarea>';
+    } else {
+      field.innerHTML = '<input id="inp" autocomplete="off" placeholder="' + q.ph + '" value="' + esc(val || '') + '">';
+    }
+
+    $('#chips').innerHTML = q.chips.map(function (c) {
+      var on = q.multi ? (Array.isArray(val) && val.indexOf(c) >= 0) : val === c;
+      return '<button class="chip' + (on ? ' on' : '') + '" data-chip="' + esc(c) + '">' + esc(c) + '</button>';
+    }).join('');
+
+    $('#recNext').innerHTML = '다음';
+    $('#recNote').textContent = '다섯 칸이면 그림이 나와요 · 1분';
+
+    var inp = $('#inp');
+    inp.addEventListener('input', function (e) {
+      var v = e.target.value;
+      if (q.multi) answers[step + 1] = v ? [v] : [];
+      else answers[step + 1] = v;
+    });
+  }
+
+  function renderTagStep() {
+    var rows = [
+      ['장소', answers[1]], ['사람', answers[2]], ['사물', answers[3]],
+      ['기분', Array.isArray(answers[4]) ? answers[4].join(', ') : answers[4]], ['마지막', answers[5]]
+    ];
+    $('#recap').innerHTML = rows.map(function (r) {
+      return '<div class="row"><span class="k">' + r[0] + '</span><b>' + esc(r[1] || '—') + '</b></div>';
+    }).join('');
+
+    $('#catpick').innerHTML = CATS8.map(function (c) {
+      return '<button class="chip' + (cats.indexOf(c) >= 0 ? ' on' : '') + '" data-tag="cat" data-v="' + esc(c) + '">' + esc(c) + '</button>';
+    }).join('');
+    $('#emopick').innerHTML = EMOS.map(function (c) {
+      return '<button class="chip' + (emos.indexOf(c) >= 0 ? ' on' : '') + '" data-tag="emo" data-v="' + esc(c) + '">' + esc(c) + '</button>';
+    }).join('');
+  }
+
+  $('#chips').addEventListener('click', function (e) {
+    var c = e.target.closest('[data-chip]');
+    if (!c) return;
+    var q = QS[step], v = c.dataset.chip;
+    if (q.multi) {
+      var arr = Array.isArray(answers[step + 1]) ? answers[step + 1].slice() : [];
+      if (arr.indexOf(v) >= 0) arr = arr.filter(function (x) { return x !== v; });
+      else arr = arr.length >= 2 ? [arr[1], v] : arr.concat(v);
+      answers[step + 1] = arr;
+      var inp = $('#inp'); if (inp) inp.value = '';
+      $$('#chips .chip').forEach(function (el) { el.classList.toggle('on', arr.indexOf(el.dataset.chip) >= 0); });
+    } else {
+      answers[step + 1] = (answers[step + 1] === v) ? '' : v;
+      var i2 = $('#inp'); if (i2) i2.value = answers[step + 1];
+      $$('#chips .chip').forEach(function (el) { el.classList.toggle('on', el.dataset.chip === answers[step + 1]); });
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var c = e.target.closest('[data-tag]');
+    if (!c) return;
+    var v = c.dataset.v;
+    if (c.dataset.tag === 'cat') {
+      if (cats.indexOf(v) >= 0) cats = cats.filter(function (x) { return x !== v; });
+      else cats = cats.length >= 2 ? [cats[1], v] : cats.concat(v);
+    } else {
+      if (emos.indexOf(v) >= 0) emos = emos.filter(function (x) { return x !== v; });
+      else emos = emos.length >= 2 ? [emos[1], v] : emos.concat(v);
+    }
+    renderTagStep();
+  });
+
+  function hasAnswer(i) {
+    var v = answers[i];
+    if (i === 4) return Array.isArray(v) ? v.length > 0 : !!(v && String(v).trim());
+    return !!(v && String(v).trim());
+  }
+
+  $('#recNext').addEventListener('click', function () {
+    if (step < 5) {
+      if (!hasAnswer(step + 1)) { toast(step === 3 ? '기분을 한 단어 골라 주세요' : '한 줄만 적어 주세요'); return; }
+      step++;
+      if (step === 5 && cats.length === 0) {
+        var sg = suggest();
+        cats = [sg.cat];
+        if (!emos.length) emos = sg.emo.slice(0, 2);
+      }
+      renderStep();
+    } else {
+      if (cats.length === 0) { toast('카테고리를 하나 골라 주세요'); return; }
+      go('create');
+    }
+  });
+
+  $('#clearBtn').addEventListener('click', function () {
+    answers = { 1: '', 2: '', 3: '', 4: [], 5: '' };
+    cats = []; emos = []; step = 0;
+    renderStep();
+    toast('답을 비웠어요');
+  });
+
+  /* ================= create ================= */
+  var draft = null;
+  var createTimer;
+
+  function titleFromAnswers() {
+    var t = (answers[5] || '').trim() || (answers[3] || '').trim() || (answers[1] || '').trim();
+    t = t.replace(/[.。!?]+$/, '');
+    if (!t) return '이름 없는 꿈';
+    if (t.length > 20) t = t.slice(0, 20).trim() + '…';
+    return t;
+  }
+
+  function storyLines() {
+    var place = (answers[1] || '어딘가');
+    var people = (answers[2] || '누군가');
+    var object = (answers[3] || '무언가');
+    var mood = (Array.isArray(answers[4]) && answers[4].length) ? answers[4].join(', ') : '알 수 없는 기분';
+    var last = (answers[5] || '장면이 흐려졌다');
+    return [
+      '꿈은 ' + place + '에서 시작됐다. 함께 있던 건 ' + people + '.',
+      '가장 오래 남은 건 ' + object + '. 기분은 ' + mood + '.',
+      last
+    ];
+  }
+
+  function enterCreate() {
+    if (!draft || draft.seed !== JSON.stringify(answers)) {
+      draft = {
+        seed: JSON.stringify(answers),
+        variant: 0,
+        cat: cats[0] || '일상',
+        sub: cats[1] || '',
+        emo: emos.slice(0, 2),
+        title: titleFromAnswers(),
+        lines: storyLines()
+      };
+    }
+    $('#dreamTitle').value = draft.title;
+    buildCreate();
+    shimmer(1150);
+  }
+
+  function buildCreate() {
+    var s = makeScape(draft.cat, draft.seed, draft.variant);
+    draft.scape = s;
+    var shot = $('#resultShot');
+    shot.innerHTML = scapeHTML(s);
+    $('#createTags').innerHTML =
+      '<span class="cat">' + esc(draft.cat) + '</span>' +
+      (draft.sub ? '<span class="cat sub">+ ' + esc(draft.sub) + '</span>' : '') +
+      draft.emo.map(function (e) { return '<span class="emo">' + esc(e) + '</span>'; }).join('') +
+      '<span class="src human">직접 올린 꿈</span>';
+    $('#three').innerHTML = draft.lines.map(function (l, i) {
+      return '<li><i>0' + (i + 1) + '</i><span>' + esc(l) + '</span></li>';
+    }).join('');
+    $('#genMeta').textContent = '1장 · 생성 ' + (0.9 + (hash(draft.seed + draft.variant) % 9) / 10).toFixed(1) + '초';
+  }
+
+  function shimmer(ms) {
+    var r = $('#result');
+    r.classList.add('shimmer');
+    clearTimeout(createTimer);
+    createTimer = setTimeout(function () { r.classList.remove('shimmer'); }, ms || 1000);
+  }
+
+  $('#againBtn').addEventListener('click', function () {
+    if (!draft) return;
+    draft.variant++;
+    buildCreate();
+    shimmer(900);
+    toast('같은 화풍으로 다시 그리고 있어요');
+  });
+
+  $('#dreamTitle').addEventListener('input', function (e) {
+    if (draft) draft.title = e.target.value;
+  });
+
+  $('#postBtn').addEventListener('click', function () {
+    if (!draft) return;
+    var title = ($('#dreamTitle').value || '').trim() || draft.title || '이름 없는 꿈';
+    var d = {
+      id: 'm' + Date.now().toString(36),
+      cat: draft.cat,
+      sub: draft.sub,
+      emo: draft.emo.slice(),
+      t: title.slice(0, 40),
+      by: '@saebyeok_dream',
+      when: '방금',
+      views: '0',
+      likes: 0, cm: 0, saves: 0,
+      human: true, mine: true,
+      createdAt: Date.now(),
+      q: '이 꿈, 무슨 뜻일까요?',
+      lines: draft.lines.slice(),
+      scape: draft.scape
+    };
+    S.mine.unshift(d);
+    save();
+    resetRecord();
+    buildFeed();
+    go('feed');
+    feed.scrollTop = 0;
+    toast('꿈이 올라갔어요 · 내 채널에도 등록됐어요');
+  });
+
+  function resetRecord() {
+    answers = { 1: '', 2: '', 3: '', 4: [], 5: '' };
+    cats = []; emos = []; step = 0; draft = null;
+    renderStep();
+  }
+
+  $('#editAnswers').addEventListener('click', function () {
+    if (!draft) return;
+    cats = [draft.cat].concat(draft.sub ? [draft.sub] : []);
+    emos = draft.emo.slice();
+    step = 5;
+    go('record');
+  });
+  $('#changeStyle').addEventListener('click', function () { go('record'); });
+  $('#closeCreate').addEventListener('click', function () { go('feed'); });
+
+  /* ================= channel ================= */
+  function streak() {
+    if (!S.mine.length) return 0;
+    var days = {};
+    S.mine.forEach(function (d) {
+      var k = new Date(d.createdAt).toDateString();
+      days[k] = 1;
+    });
+    var n = 0, t = new Date();
+    while (days[t.toDateString()]) { n++; t.setDate(t.getDate() - 1); }
+    return n;
+  }
+
+  function dayLabel(d) {
+    var dt = d.createdAt ? new Date(d.createdAt) : null;
+    if (!dt) return d.when || '';
+    return (dt.getMonth() + 1) + '.' + dt.getDate();
+  }
+
+  function rowHTML(d) {
+    var thumb = d.img
+      ? '<div class="th" style="background-image:url(assets/' + d.img + ');background-size:cover;background-position:50% 52%"></div>'
+      : '<div class="th">' + scapeHTML(d.scape || makeScape(d.cat, d.id, 0)) + '</div>';
+    var flag = d.createdAt && (Date.now() - d.createdAt) < 60000 ? '<span class="flag">방금</span>' : '';
+    return '<div class="drow" data-open="' + d.id + '">' + thumb +
+      '<div><div class="tt">' + esc(d.t) + '</div><div class="tm">' +
+      '<span>' + esc(d.cat) + '</span><span>' + dayLabel(d) + '</span>' +
+      '<span><svg class="ic"><use href="#i-heart"/></svg>' + fmt(nLikes(d)) + '</span>' +
+      '<span><svg class="ic"><use href="#i-comment"/></svg>' + fmt(nCm(d)) + '</span>' +
+      '</div></div>' + flag + '</div>';
+  }
+
+  function buildChannel() {
+    var mineN = S.mine.length;
+    var savedIds = Object.keys(S.saves).filter(function (id) { return !!S.saves[id] && !!byId(id); });
+    var likesGiven = S.mine.reduce(function (a, d) { return a + (S.likes[d.id] ? 1 : 0); }, 0);
+
+    $('#profMeta').textContent = '@saebyeok_dream · 꿈 ' + mineN + '개';
+    $('#streakN').textContent = streak();
+    $('#statMine').textContent = fmt(mineN);
+    $('#statLikes').textContent = fmt(likesGiven);
+    $('#statSaved').textContent = fmt(savedIds.length);
+    $('#tabMineN').textContent = mineN;
+    $('#tabSavedN').textContent = savedIds.length;
+
+    var tab = S.chTab || 'mine';
+    $$('#chTabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.ctab === tab); });
+
+    var list;
+    if (tab === 'saved') {
+      list = savedIds.map(byId).filter(Boolean);
+      if (!list.length) {
+        $('#dlist').innerHTML = '<div class="empty"><span class="ei"><svg class="ic"><use href="#i-bookmark"/></svg></span>' +
+          '<b>저장한 꿈이 없어요</b><p>피드에서 마음에 남는 꿈의 책갈피를 눌러 두면<br>여기에 모여요.</p>' +
+          '<button data-go="feed">피드 둘러보기</button></div>';
+        return;
+      }
+    } else {
+      list = S.mine.slice().sort(function (a, b) { return b.createdAt - a.createdAt; });
+      if (!list.length) {
+        $('#dlist').innerHTML = '<div class="empty"><span class="ei"><svg class="ic"><use href="#i-sparkle"/></svg></span>' +
+          '<b>아직 올린 꿈이 없어요</b><p>오늘 꾼 꿈을 다섯 칸에 적으면<br>그림이 되어 피드와 채널에 올라가요.</p>' +
+          '<button data-go="record">꿈 기록하기</button></div>';
+        return;
+      }
+    }
+    $('#dlist').innerHTML = list.map(rowHTML).join('');
+  }
+
+  function setChannelTab(tab) {
+    S.chTab = tab; save();
+    buildChannel();
+  }
+
+  $('#chTabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ctab]');
+    if (!b) return;
+    setChannelTab(b.dataset.ctab);
+    toast(b.dataset.ctab === 'saved' ? '저장한 꿈' : '내가 올린 꿈');
+  });
+
+  $('#dlist').addEventListener('click', function (e) {
+    var r = e.target.closest('[data-open]');
+    if (r) openDream(r.dataset.open);
+  });
+
+  $('#supportBtn').addEventListener('click', function () { toast('후원 받기는 출시 후에 열려요'); });
+  $('#chMore').addEventListener('click', function () { toast('채널 설정은 준비 중이에요'); });
+  $('#searchTop').addEventListener('click', function () { toast('검색은 다음 업데이트에서 열려요'); });
+  $('#searchCat').addEventListener('click', function () { toast('검색은 다음 업데이트에서 열려요'); });
+  $('#bellTop').addEventListener('click', function () { toast('새 알림이 없어요'); });
+
+  /* ================= dream detail ================= */
+  var oneFrom = 'channel';
+  function openDream(id) {
+    var d = byId(id);
+    if (!d) return;
+    oneFrom = cur;
+    $('#onefeed').innerHTML = cardHTML(d);
+    $('#dreamTitleTop').textContent = d.t;
+    $('#dreamSubTop').textContent = d.cat + ' · ' + (d.when || '');
+    go('dream');
+  }
+  $('#dreamBack').addEventListener('click', function () { go(oneFrom === 'dream' ? 'channel' : oneFrom); });
+
+  /* ================= boot ================= */
+  buildFeed();
+  renderStep();
+  updateChrome();
+
+  if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+
+  /* test hooks */
+  window.__df = {
+    go: go, buildFeed: buildFeed, openCategory: openCategory, openComments: openComments, openDream: openDream,
+    state: function () { return S; },
+    setStep: function (s) { step = s; renderStep(); },
+    setTags: function (c, e) { cats = c; emos = e; renderTagStep(); },
+    reset: function () { localStorage.removeItem(KEY); location.reload(); }
+  };
+})();
+
+</script>
+</body>
+</html>

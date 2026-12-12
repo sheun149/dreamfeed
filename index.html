@@ -569,6 +569,8 @@ svg{display:block}
   background:radial-gradient(58% 100% at 50% 100%, rgba(255,255,255,.07), transparent 72%);filter:blur(12px)}
 .gscape .ridge.far{bottom:17%;height:31%;opacity:.62;filter:blur(2px)}
 .gscape .ridge.far path{fill:rgba(9,11,24,.45);stroke:rgba(228,218,255,.09)}
+.gscape .disc2{position:absolute;left:var(--mx);top:var(--my);width:11px;height:11px;border-radius:50%;
+  background:var(--orb);opacity:.5;filter:blur(.4px);box-shadow:0 0 20px rgba(240,232,255,.3)}
 
 </style>
 </head>
@@ -873,10 +875,13 @@ svg{display:block}
     var h = hash(String(seed || 'dream') + ':' + (variant || 0));
     return {
       c1: p.c1, c2: p.c2, c3: p.c3, orb: p.orb,
-      ox: (24 + (h % 52)) + '%',
-      oy: (17 + ((h >> 7) % 18)) + '%',
-      rot: (h >> 11) % 40,
-      ridge: (h >> 3) % 3
+      ox: (24 + ((h >>> 2) % 52)) + '%',
+      oy: (17 + ((h >>> 7) % 18)) + '%',
+      rot: (h >>> 11) % 40,
+      ridge: (h >>> 3) % 3,
+      mx: (14 + ((h >>> 17) % 24)) + '%',
+      my: (10 + ((h >>> 21) % 16)) + '%',
+      two: (((h >>> 5) % 2) === 0)
     };
   }
 
@@ -890,11 +895,13 @@ svg{display:block}
   ];
 
   function scapeHTML(s) {
-    var rs = RIDGES[s.ridge || 0];
+    var rs = RIDGES[Math.abs(s.ridge | 0) % RIDGES.length] || RIDGES[0];
     return '<div class="gscape" style="--c1:' + s.c1 + ';--c2:' + s.c2 + ';--c3:' + s.c3 + ';--orb:' + s.orb +
       ';--ox:' + s.ox + ';--oy:' + s.oy + '">' +
       '<i class="stars" style="transform:rotate(' + (s.rot || 0) + 'deg) scale(1.25)"></i>' +
-      '<i class="orb"></i><i class="halo"></i><i class="disc"></i><i class="ring"></i><i class="mist"></i><i class="haze"></i>' +
+      '<i class="orb"></i><i class="halo"></i><i class="disc"></i>' +
+      (s.two ? '<i class="disc2" style="--mx:' + s.mx + ';--my:' + s.my + '"></i>' : '') +
+      '<i class="ring"></i><i class="mist"></i><i class="haze"></i>' +
       '<svg class="ridge far" viewBox="0 0 390 240" preserveAspectRatio="none" aria-hidden="true">' +
       '<path d="' + (rs[2] || rs[0]) + '"/></svg>' +
       '<svg class="ridge" viewBox="0 0 390 240" preserveAspectRatio="none" aria-hidden="true">' +

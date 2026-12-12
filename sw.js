@@ -1,5 +1,5 @@
 /* 꿈결 서비스 워커 — Network First, 캐시 폴백 */
-const VERSION = 'ggyeol-v3';
+const VERSION = 'ggyeol-v4';
 const CORE = [
   './',
   'index.html',

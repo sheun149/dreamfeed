@@ -1260,9 +1260,20 @@ svg{display:block}
       toast(S.saves[id] ? '저장했어요 · 내 채널의 저장한 꿈에서 볼 수 있어요' : '저장을 취소했어요');
     } else if (act === 'share') {
       var url = location.origin + location.pathname + '#dream=' + id;
+      var copied = function () { toast('링크를 복사했어요 · ' + d.t); };
+      var legacy = function () {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = url; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+          document.body.appendChild(ta); ta.select();
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (ok) copied(); else toast('공유 링크 · ' + url);
+        } catch (err) { toast('공유 링크 · ' + url); }
+      };
       if (navigator.share) { navigator.share({ title: d.t, text: d.t, url: url }).catch(function () {}); }
-      else if (navigator.clipboard) { navigator.clipboard.writeText(url).then(function () { toast('링크를 복사했어요'); }, function () { toast('링크를 복사하지 못했어요'); }); }
-      else toast('공유 링크 · ' + url);
+      else if (navigator.clipboard) { navigator.clipboard.writeText(url).then(copied, legacy); }
+      else legacy();
     } else if (act === 'comments') {
       openComments(id);
     }

@@ -1871,9 +1871,18 @@ svg{display:block}
   $('#dreamBack').addEventListener('click', function () { go(oneFrom === 'dream' ? 'channel' : oneFrom); });
 
   /* ================= boot ================= */
+  function handleHash() {
+    var m = /^#dream=([A-Za-z0-9_-]+)$/.exec(location.hash || '');
+    if (m) {
+      var id = m[1];
+      if (byId(id)) { openDream(id); return; }
+    }
+  }
   buildFeed();
   renderStep();
   updateChrome();
+  handleHash();
+  window.addEventListener('hashchange', handleHash);
 
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
     window.addEventListener('load', function () {
